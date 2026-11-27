@@ -1,3 +1,15 @@
+# 1.4.0-dev-gui2d25
+
+Double-click the AUX M1 or HUD bypass control for an immediate return to S. The shifted HUD accepts the same gesture by repeating its K3+K4 chord. Single presses retain the selected transition.
+
+# 1.4.0-dev-gui2d24
+
+The M1 Shift HUD draws each memory number inside its own cell and keeps the cursor steady as it moves. Red marks the active Global or Track scope. Recall and Apply blink briefly, and saving gives one slower pulse. AUX M3 K4 now offers 4-, 8- and 16-bar transitions on both views.
+
+# 1.4.0-dev-gui2d23
+
+The instrument M1 Shift HUD adds scoped A/B memories, Limits, Fan and one-sided Random. AUX M3 adds global transition and creative settings. The sweep displays requested and applied positions. Project companions keep timing and scope.
+
 ## 1.3.1-dev-gui2d22 — self-contained Open-XY v0.0.7 bundle
 
 Carry the pinned arithmetic runtime integration in the bundle so TE Builder 0.5.4 can apply it through its existing recipe support.

@@ -5,6 +5,7 @@
 #include "legacy_aux.hpp"
 #include "morph_phrases.hpp"
 #include "stock_plot.hpp"
+#include "morph_grid.hpp"
 #include "trine_sweep.hpp"
 namespace morphcapture {
 namespace d=opxy::draw;
@@ -16,7 +17,13 @@ inline i32 norm(i32 v){return v<0?-1:static_cast<i32>(((static_cast<u32>(v)>>11)
 inline void number(char* s,i32 v){if(v<0){s[0]='-';s[1]='-';s[2]=0;return;}v=d::clamp(v,0,99);s[0]=static_cast<char>('0'+v/10);s[1]=static_cast<char>('0'+v%10);s[2]=0;}
 inline void row_text(Frame& f,u32 slot,i32 x,i32 y,const i32* values){char line[24]={};for(u32 k=0;k<4;++k){number(line+k*5,norm(values[k]));if(k<3){line[k*5+2]=' ';line[k*5+3]=' ';line[k*5+4]=' ';}}txt(f,slot,x,y,line);}
 inline void symbol(Frame& f,u32 copy,u32 kind,i32 x,i32 y,i32 scale=1024){node(f,ui::symbol0+copy*3+kind,x,y,scale);}
-inline void sweep(Frame& f,i32 travel,bool live,bool vertical){
+inline i32 sweep_edge(i32 travel,i32 scale) {
+ const i32 t=travel<0?-travel:travel;
+ const i32 ease=t*t*(192-2*t)/256;
+ const i32 dist=69317+(184320-69317)*ease/1024;
+ return (dist/2+61440)*ease/1024*scale/1024*(travel<0?-1:1);
+}
+inline void sweep(Frame& f,i32 travel,bool live,bool vertical,i32 audible=0,bool timed=false){
  travel=d::clamp(travel,-64,64);const i32 t=travel<0?-travel:travel;
  const i32 ease=t*t*(192-2*t)/256; // Q10 smoothstep at all 129 real positions.
  const i32 dist=69317+(184320-69317)*ease/1024;
@@ -30,7 +37,11 @@ inline void sweep(Frame& f,i32 travel,bool live,bool vertical){
  if(vertical)d::turn(f,ui::pixels[t],d::rotation(900));
  if(!live){f.nodes[ui::stripes]=f.nodes[ui::circleA];d::shade(f,ui::stripes,5,d::stroke);}
  if(!t){const u32 cap=vertical?ui::capsuleHUD:ui::capsuleAux;node(f,cap,cx,cy,scale,live?0:1,d::stroke);if(vertical)d::turn(f,cap,d::rotation(900));}
- const i32 edge=(dist/2+61440)*ease/1024*scale/1024*(travel<0?-1:1);
+ const i32 edge=sweep_edge(travel,scale);
+ if(live && timed && audible!=travel){
+  const i32 ghost=sweep_edge(d::clamp(audible,-64,64),scale);
+  d::place(f,ui::ghost,cx*1024+(vertical?0:ghost),cy*1024+(vertical?ghost:0),scale,3,d::fill_and_stroke);
+ }
  d::place(f,ui::square,cx*1024+(vertical?0:edge),cy*1024+(vertical?edge:0),scale,live?1:3,d::fill_and_stroke);
 }
 inline void init_frame(Frame& f){
@@ -66,12 +77,19 @@ inline void aux_phrases(Frame& f) {
  }
 }
 
+ }
+#include "performance_art.hpp"
+namespace morphcapture {
 inline void aux(Frame& f,DisplayState& s){
  const u32 page=static_cast<u32>(opxy::control::from_control(4u));
  if(page==2){aux_m2(f);return;}
  if(page==phrases::display_page){aux_phrases(f);return;}
  for(u32 k=0;k<4;++k)node(f,ui::header0+k,120*static_cast<i32>(k),0);
  const u32 mode=static_cast<u32>(opxy::control::from_control(3u));
+ const u32 settings=static_cast<u32>(opxy::control::from_control(grid::settingsWord));
+ if(page==grid::shiftPage){
+  performance_settings(f,s,settings,opxy::control::from_control(grid::gridWord),(mode&16u)!=0);return;
+ }
  if(page!=3){
   node(f,ui::symbol0,60,49,2048,icon_shade(s,0),d::fill_and_stroke);
   node(f,ui::symbol1,180,49,2048,icon_shade(s,1),d::stroke);
@@ -79,16 +97,15 @@ inline void aux(Frame& f,DisplayState& s){
   node(f,ui::modeMorph,420,49,1100,icon_shade(s,3),d::fill_and_stroke);
   node(f,ui::modeMorphB,420,49,1100,icon_shade(s,3),d::stroke);node(f,ui::modeMorphPixel,420,49,1100,icon_shade(s,3),d::fill_and_stroke);
   node(f,ui::modeMorphRed,420,49,1100,icon_shade(s,3)==0?1:5,d::fill_and_stroke);node(f,ui::modeMorphSquare,420,49,1100);
-  const i32 travel=opxy::control::from_control(2u);sweep(f,travel,(mode&16u)!=0,false);
+  const i32 travel=opxy::control::from_control(2u);sweep(f,travel,(mode&16u)!=0,false,opxy::control::from_control(grid::audibleWord),(settings>>28)!=0u);
   return;
  }
  const u32 pad=static_cast<u32>(opxy::control::from_control(7u));
- const u32 preset=static_cast<u32>(opxy::control::from_control(8u));
  node(f,ui::pill,60,44);node(f,(pad&1u)?ui::modeMorph:ui::notes,60,44,1024,icon_shade(s,0),d::fill_and_stroke);
  if(pad&1u){node(f,ui::modeMorphB,60,44,1024,icon_shade(s,0),d::stroke);node(f,ui::modeMorphPixel,60,44,1024,icon_shade(s,0),d::fill_and_stroke);node(f,ui::modeMorphSquare,60,44);}
  node(f,ui::arrow,180,44,1024,icon_shade(s,1),d::stroke);
  node(f,ui::pair,300,44,1024,icon_shade(s,2),d::fill_and_stroke);node(f,ui::pairB,300,44,1024,icon_shade(s,2),d::stroke);
- node(f,ui::bookmark,420,44,1024,icon_shade(s,3),d::stroke);
+ node(f,ui::timing,420,44,1500,icon_shade(s,3),d::stroke);
  node(f,ui::padLeft,136,36,492,1,d::stroke);
  node(f,ui::padRight,224,36,492,0,d::stroke);
  node(f,ui::gainUp,256,36,492,0,d::stroke);
@@ -98,7 +115,8 @@ inline void aux(Frame& f,DisplayState& s){
  d::turn(f,ui::padRight,d::rotation(398));
  d::turn(f,ui::gainUp,d::rotation(-502));
  d::turn(f,ui::gainDown,d::rotation(1298));
- node(f,ui::curve0+((pad>>17)&3u)%3u,138,129,896);
+ node(f,ui::curveFrame,91,176);
+ node(f,ui::curve0+((pad>>17)&3u)%3u,91,176,1733);
  const i32 sens=static_cast<i32>((pad>>8)&511u)-90;
  const i32 pad_scale=sens<0?64-sens*16:64+d::clamp(sens,0,200)*11;
  node(f,ui::vector,91,176,pad_scale,sens<0?1:0,d::stroke);
@@ -110,17 +128,13 @@ inline void aux(Frame& f,DisplayState& s){
   node(f,ui::hudVector,91,176,scale,percent<0?1:0,d::stroke);
   d::turn(f,ui::hudVector,d::rotation(percent<0?900:-900));
  }
- const u32 selected=(preset>>4)&15u;
- for(u32 k=0;k<16;++k){const i32 x=255+static_cast<i32>(k%4)*54,y=76+static_cast<i32>(k/4)*32;
-  // Cell fills stay authored black; only one movable node supplies selection.
-  node(f,ui::slot0+k,x,y,1024,mode&16u?1:0,d::stroke);
-  if(k==selected)node(f,ui::slotSelection,x,y,1024,mode&16u?1:0,d::fill_and_stroke);
-  char text[3];number(text,static_cast<i32>(k+1));txt(f,k==selected?24:k,x+13,y+19,text,900);
- }
- if(mode&16u)node(f,ui::gridStripe,255,76);
- const u32 status=(preset>>8)&255u;
- const char* msg=status==1?"Saved":status==2?"Loaded":status==3?"M1 preserved":status==5?"BYPASS required":status==6?"Empty or damaged":status==7?"File/context error":status==8?"Capture A/B first":"";
- txt(f,23,252,215,msg,720);
+ grid::Settings cfg;grid_settings(settings,cfg);
+ txt(f,0,247,91,"TRANSITION",855);txt(f,1,391,91,grid::duration_name(cfg.time),950);
+ node(f,ui::timeAxes,260,149);
+ node(f,cfg.time?ui::timeRamp+cfg.time-1u:ui::cut,260,149);
+ node(f,ui::square,260+16*static_cast<i32>(cfg.time),104,439,1,d::fill_and_stroke);
+ if(mode&16u)node(f,ui::auxHatch,250,157);
+ m3_hint(f,250,186,true);
 }
 // Compare full inputs, not the lossy renderer key. Cache only curve geometry;
 // placement, highlight colours, labels and snapshot reads remain live.
@@ -420,7 +434,8 @@ inline void display(DisplayState& state,const d::Input& input,Frame& f){
  init_frame(f);blink(state,input);
  if(input.track==11){aux(f,state);return;}
  hud::Snapshot s={};if(input.track>=8 || !sdk_morph_hud_snapshot_read(input.track,&s)||s.abi!=hud::kSnapshotABI){txt(f,0,12,28,"Morph unavailable");return;}
- node(f,ui::divider,0,0);sweep(f,s.travel,s.mode!=0,true);
+ node(f,ui::divider,0,0);sweep(f,s.travel,s.mode!=0,true,s.audible,(s.settings>>28)!=0u);
+ if(s.shifted && s.module==0){performance_hud(f,s);return;}
  if(s.shifted&&s.module!=0){shift(f,s);return;}
  if(s.module==0){hud_m1(f,s);return;}
  if(s.module==2){filter(f,s,0,&state.curves[1]);filter(f,s,1,&state.curves[3]);return;}

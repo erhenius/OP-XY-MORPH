@@ -12,9 +12,9 @@
 
 Morph is a custom OP-XY machine that captures **A and B scenes across all eight instrument tracks**. Each scene holds supported instrument, envelope, filter and send settings. Perform changes with an encoder, the onboard pressure pad, MIDI or the stock LFO, while choosing which tracks participate.
 
-AUX is Morph's home for capture, routing, pad settings and presets. Hold a selected instrument track to open its **Morph HUD**, where you can inspect and edit the captured scenes beside the sound controls.
+AUX is Morph's home for capture, routing, pad settings and transition time. Hold a selected instrument track to open its **Morph HUD**, where you can inspect and edit the captured scenes beside the sound controls.
 
-**Source version** `1.3.1-dev-gui2d22` · **Open-XY SDK** `v0.0.7` · **Firmware baseline** stock OS `1.2.1` with the supplied SDK integration.
+**Source version** `1.4.0-dev-gui2d25` · **Open-XY API** `1.17` · **Firmware baseline** stock OS `1.2.1` with the supplied SDK integration. The maintainer confirmed this build on OP-XY hardware.
 
 ## Read the circles
 
@@ -26,9 +26,19 @@ AUX is Morph's home for capture, routing, pad settings and presets. Hold a selec
 | **Outer capsule** | Appears at the exact midpoint only. |
 | **S** | A separate stored return snapshot. BYPASS returns participating tracks to S. |
 
-![Morph sweep at A, the midpoint and B](docs/images/morph-sweep-positions.png)
+<p align="center">
+  <img src="docs/source/assets/sweep_0.png" alt="Morph sweep at A" width="32%">
+  <img src="docs/source/assets/sweep_2.png" alt="Morph sweep at the midpoint" width="32%">
+  <img src="docs/source/assets/sweep_4.png" alt="Morph sweep at B" width="32%">
+</p>
 
 **The midpoint is the movement origin, not necessarily S.** The square used for the SET S command is a button symbol; the moving square in the sweep indicates position.
+
+## Performance controls
+
+![Morph performance grid with Track 3, Filter and Fan selected](docs/source/assets/hud_creative.png)
+
+AUX M3 sets how quickly the sound follows. In LIVE the red square shows the target and grey follows the accepted sweep. The guide covers the two grids, all four creative tools and the scope of each save.
 
 ## Eight views of Morph
 
@@ -40,7 +50,7 @@ This 12-second loop uses the gui2d16 renderer with scripted inputs and a substit
 
 - **M1 — capture & sweep.** Capture A and B, set the return snapshot S, move towards either scene, and switch LIVE/BYPASS.
 - **M2 — track routing.** Include or exclude each instrument track. Capture still includes all eight tracks; routing controls which ones Morph changes.
-- **M3 — pad & presets.** Choose pitch bend or Morph pad control, adjust pad and HUD sensitivity, and save or load sixteen A/B presets. The curve drawing follows the active pad response.
+- **M3 — performance settings.** Set the pad response, HUD sensitivity and transition time. Hold Shift to adjust Fan spread, Limits, Random delta and timing.
 - **M4 — stock LFO.** Modulate Morph's movement control using the normal LFO interface. LIVE must be enabled.
 
 ### Instrument HUD: edit the scenes
@@ -48,9 +58,10 @@ This 12-second loop uses the gui2d16 renderer with scripted inputs and a substit
 Hold the selected instrument track for **150 ms** to open the HUD. Release to close, or use the latch gesture described in the guide.
 
 - **M1:** supported instrument parameters in A/S/B rows.
+- **M1 with Shift** opens two 4×4 grids. K1 selects memory. K2 and K3 select a creative action. K4 sweeps. Overlap K1+K2 to load or apply, or K2+K3 to save memory. Hold Track, then Shift, then tap M1 to toggle Global / Track.
 - **M2:** AMP and FILTER envelopes, with A above B. Red identifies the selected scene/envelope; the white title marks the selected bank.
 - **M3:** the current filter model and its A/B graphical controls. With Trine selected, each scene shows its sweep response, resonance and decay. Dynamic uses K1 low cut, K2 compression, K3 distortion and K4 high cut.
-- **SHIFT:** current/A/B values beside stock parameter icons. Unsupported scene fields show dashes.
+- **M2/M3 with SHIFT:** current/A/B values beside stock parameter icons. Unsupported scene fields show dashes.
 
 The stock scramble/copy/paste/save menu hides after **1.5 seconds** of eligible track hold, while its actions remain available. Hold the track **before** SHIFT for Morph gestures; SHIFT before track preserves stock menu access.
 
@@ -77,14 +88,16 @@ Press **K3** on AUX M1 to explicitly set S. S follows stored instrument settings
 | **MIDI** | Receive channel 12, CC15: `0` = A, `63/64` = movement origin, `127` = B. Enable LIVE first. |
 | **Recording** | While playing, hold RECORD and turn AUX M1 K4. Only this physical AUX encoder movement is recorded as Morph automation. |
 | **Erase automation** | Hold BAR, then press M2 on Morph AUX. This clears all parameter locks in that AUX pattern, retaining notes and other tracks. |
-| **A/B presets** | On AUX M3, turn K4 to select 01–16. Press K3 to load or K4 to save over the selected slot. Both require BYPASS and allow playback to continue. Presets exclude S. |
-| **Project persistence** | Keep the `.xy` project and its `.oxy` companion together. The companion stores Morph snapshots, pad and HUD settings, and the recording origin. gui2d22 retains the gui2d20 companion format. Keep a copy of the original companion if you plan to roll back. |
+| **A/B presets** | On the M1 Shift HUD, turn K1 to select 01–16. K1+K2 loads and K2+K3 saves the selected scope. Track saves preserve the other seven tracks in the file. Both gestures work in LIVE. |
+| **Project persistence** | Keep the `.xy` project and its `.oxy` companion together. The companion stores Morph snapshots, pad and HUD settings, and the recording origin. gui2d25 reads the earlier companions and saves settings and scope in version 9. To reopen the project in gui2d23, choose a Transition of 2 bars or less and save before rolling back. |
+
+Double-click K4 on AUX M1 or the ordinary instrument HUD to return immediately to S. In the shifted HUD, repeat the K3+K4 bypass chord. The next sweep uses your selected Transition time.
 
 Manual BYPASS stays bypassed when the LFO or recorded movement continues. Excluded tracks stay at their current sound, including when returning to S. See the [illustrated guide](docs/Morph-Quick-Reference.pdf) for source takeover, captures, SHIFT chords, preset compatibility and the full gesture reference.
 
 ## Install or update
 
-Download the [Morph build bundle](release/Morph_gui2d22_Native.zip) and choose **File → Import Machine ZIP…** in TE Builder. The bundle includes the current machine source and its Morph SDK integration. The manifest pins the compatible Open-XY revision. See [Installation](docs/INSTALLATION.md) for SDK setup and packaging instructions. The [machine-only source ZIP](release/Morph_gui2d22_Source.zip) is also available.
+Download the [Morph build bundle](release/Morph_gui2d25_Native.zip) and choose **File → Import Machine ZIP…** in TE Builder. The bundle includes the current machine source and its Morph SDK integration. The manifest pins the compatible Open-XY revision. See [Installation](docs/INSTALLATION.md) for SDK setup and packaging instructions. The [machine-only source ZIP](release/Morph_gui2d25_Source.zip) is also available.
 
 ## Development
 

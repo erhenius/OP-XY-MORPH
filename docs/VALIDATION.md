@@ -1,5 +1,21 @@
 # Validation and accepted state
 
+## gui2d25 immediate bypass
+
+The host controller fixture exercises separate and same-tick presses on AUX M1 K4, ordinary HUD K4 and the shifted M1 bypass chord. It checks long returns, a completed Cut return, excluded tracks, timeout, mute, both readbacks and the 16-write submission ceiling. The maintainer reported that gui2d25 passed all checks on OP-XY hardware. The release bundle is the same native ZIP used for that test.
+
+## gui2d24 grid and transition update
+
+The host display suite checks all 16 memory labels in both grids, the red Global and Track backgrounds, both AUX time views, and the recall, apply and save feedback. The suite passed 16,250 GUI checks. The declared display frame is 10,472 bytes, 84 more than gui2d23. Display state remains 2,168 bytes.
+
+The controller tests cover the 4-, 8- and 16-bar durations, all three settings through project save and reload, and browsing immediately after an action. The eight-track test runs at 120 BPM with the same 16-write limit per tick. TE Builder prepared the candidate alone and alongside Trine, Septet, KILN, User Wavetable and AUX modulation in two orders on API 1.17. The generated bindings compiled against a 32-bit host ABI. A Blackfin build and an on-device audition are still pending.
+
+## gui2d23 candidate
+
+The GUI controller, retained artwork, portable slot files and project companion were checked against Open-XY API 1.17. The shipping host suite covers both chord orders, sparse and corrupt slot generations, timed movements and controller regressions. It observed at most 16 submitted values in a tick. Display checks include the two grids, shift settings, merged ghost and existing Trine and envelope plots. The TE Builder source ZIP includes the same files checked in the checkout.
+
+TE Builder 0.5.8 build 30 prepared the package alone and in two orders with Trine, Septet, KILN, User Wavetable and AUX modulation. The reviewed base profile and existing shared SDK patch digests are preserved. The generated machine translation units and changed SDK C++ units compiled for a 32-bit host ABI. Native Blackfin compilation, device key dispatch and timing with audio running are pending. See [the implementation record and hardware pass](PERFORMANCE-GRID.md).
+
 ## Version history
 
 | Revision | Change / evidence |

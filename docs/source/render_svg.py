@@ -1,9 +1,9 @@
 from pathlib import Path
 import json,xml.etree.ElementTree as E,sys
 root=Path(__file__).resolve().parents[1]
-frames=Path(sys.argv[1]) if len(sys.argv)>1 else root/'verification/frames.jsonl'
-panel=Path(sys.argv[2]) if len(sys.argv)>2 else root/'source/morphcapture/panel.svg.fragment'
-dest=Path(sys.argv[3]) if len(sys.argv)>3 else root/'verification/previews'
+frames=Path(sys.argv[1]) if len(sys.argv)>1 else root/'source/frames.jsonl'
+panel=Path(sys.argv[2]) if len(sys.argv)>2 else root.parent/'machine/morphcapture/panel.svg.fragment'
+dest=Path(sys.argv[3]) if len(sys.argv)>3 else root/'source/assets'
 dest.mkdir(parents=True,exist_ok=True)
 for line in frames.read_text().splitlines():
  f=json.loads(line);tree=E.fromstring(panel.read_text());els={e.get('id'):e for e in tree.iter()}

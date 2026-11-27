@@ -24,8 +24,19 @@ int main(){
  words[phrases::display_map_word]=(1<<3)|(2<<6)|(3<<9)|(4<<12)|(1<<18)|(3<<21);
  words[6]=0;display(state,in,f);output("aux_phrase",f);
  words[6]=1;display(state,in,f);output("aux_phrase_bank",f);
- words[4]=3;words[7]=1|(290<<8)|(79<<20);display(state,in,f);output("aux3",f);
- words[7]=1|(0<<8)|(2<<17);words[3]=16;display(state,in,f);output("aux3_live",f);
+ grid::Settings config;config.reset();config.time=3;config.fan=10;
+ words[grid::settingsWord]=config.pack();
+ words[4]=3;words[7]=1|(2<<17);words[3]=16;display(state,in,f);output("aux3_live",f);
+ words[3]=0;words[7]=1|(290<<8)|(79<<20);display(state,in,f);output("aux3",f);
+ config.time=9;words[grid::settingsWord]=static_cast<i32>(config.pack());
+ words[4]=grid::shiftPage;display(state,in,f);output("aux3_settings",f);
+ in.track=2;scene.track=2;scene.module=0;scene.shifted=1;scene.settings=config.pack();
+ scene.grid=4;display(state,in,f);output("hud_memory",f);
+ scene.grid=4|(2<<4)|(1<<6)|256|512;scene.travel=43;scene.audible=16;
+ display(state,in,f);output("hud_creative",f);
+ scene.grid=4|512;scene.feedback=grid::Saved|(350<<8);scene.travel=-40;scene.audible=-19;
+ display(state,in,f);output("hud_saved",f);
+ scene.travel=scene.audible=0;scene.feedback=0;
  in.track=0;for(u32 page=0;page<3;++page){scene.module=page;scene.filter_type=9;scene.shifted=0;display(state,in,f);char name[12];std::sprintf(name,"hud%u",page+1);output(name,f);}
  scene.filter_type=17;display(state,in,f);output("hud3_hp",f);scene.filter_type=18;display(state,in,f);output("hud3_dynamic",f);
 

@@ -78,10 +78,59 @@ int main(){
   else require(y.x==x.x && y.y==x.y && y.sin==(pct>0?-1024:1024) && y.shade==(pct<0?1u:0u),"Gain vector origin, direction or color wrong");
   require(d::valid(frame),"Invalid M3 gain frame");
  }
- // Sequential retained-paint regressions: cell fills never become selected fills.
- words[4]=3;for(u32 slot=0;slot<16;++slot){words[8]=slot<<4;display(state,in,frame);
-  for(u32 k=0;k<16;++k)require(frame.nodes[ui::slot0+k].paint==d::stroke,"Preset cell fill can persist");
-  require(frame.nodes[ui::slotSelection].x==(255+static_cast<i32>(slot%4)*54)*1024 && frame.nodes[ui::slotSelection].y==(76+static_cast<i32>(slot/4)*32)*1024,"Preset selection misplaced");}
+ words[4]=3;
+ require(frame.nodes[ui::actionMatrix].x==640*1024 && frame.nodes[ui::timeAxes].x!=640*1024,"AUX M3 still advertises old slot actions");
+ const char* const times[]={"Cut","1/16","1/8","1/4","1/2","1 bar","2 bars","4 bars","8 bars","16 bars"};
+ for(u32 time=0;time<10;++time){
+  grid::Settings config;config.reset();config.time=time;
+  words[grid::settingsWord]=static_cast<i32>(config.pack());
+  words[4]=3;display(state,in,frame);
+  require(d::valid(frame) && !std::strcmp(frame.texts[1].chars,times[time]),"Wrong AUX Transition label");
+  require(frame.nodes[ui::square].x==static_cast<i32>(260+16*time)*1024,"Transition marker misses ramp");
+  for(u32 i=0;i<10;++i){
+   const auto& line=frame.nodes[i?ui::timeRamp+i-1:ui::cut];
+   require((line.x==260*1024)==(time==i),"Wrong visible timing ramp");
+  }
+  words[4]=grid::shiftPage;display(state,in,frame);
+  require(d::valid(frame) && !std::strcmp(frame.texts[7].chars,times[time]),"Wrong shifted Transition label");
+  require(frame.nodes[ui::ghost].x==static_cast<i32>(392+time*57/9)*1024 &&
+          frame.nodes[ui::ghost].y==static_cast<i32>(128-time*34/9)*1024,"Shifted time marker misses ramp");
+ }
+ in.track=2;scene.track=2;scene.module=0;scene.shifted=1;scene.mode=1;scene.settings=3u<<28;scene.audible=-21;scene.travel=43;
+ for(u32 creative=0;creative<2;++creative)for(u32 slot=0;slot<16;++slot){
+  const bool track_scope=slot%2;
+  scene.grid=slot|((slot/4)<<4)|((slot%4)<<6)|(creative<<8)|(u32(track_scope)<<9);
+  display(state,in,frame);require(d::valid(frame),"Invalid grid frame");
+  const auto& chip=frame.nodes[ui::scopeChip];
+  require(chip.x==(track_scope?83:13)*1024 && chip.shade==1 && chip.paint==d::fill_and_stroke,
+          "Active scope must have a red highlight");
+  require(!std::strcmp(frame.texts[25].chars,track_scope?"TRACK 3":"GLOBAL") &&
+          !std::strcmp(frame.texts[30].chars,track_scope?"GLOBAL":"TRACK 3"),"Scope label contrast or position lost");
+  require(frame.nodes[ui::chosen].x==(static_cast<i32>((creative?204:13)+34*(slot%4)))*1024,"Grid cell x");
+  require(frame.nodes[ui::chosen].y==(static_cast<i32>(60+26*(slot/4)))*1024,"Grid cell y");
+  require(frame.nodes[ui::ghost].y!=frame.nodes[ui::square].y,"Trailing marker missing");
+  require((frame.nodes[ui::saveMark].x==640*1024)==bool(creative),"Wrong Save reminder");
+  for(u32 i=0;i<16;++i){
+   const bool inverted=!creative && i==slot;
+   const auto& label=frame.texts[inverted?24u:i];
+   char expected[3];number(expected,i+1);
+   require(!std::strcmp(label.chars,expected),"A slot must have its own two-digit label");
+   require(label.x==static_cast<i32>(22+34*(i%4))*1024 &&
+           label.y==static_cast<i32>(76+26*(i/4))*1024,"Slot label moved out of its cell");
+   if(inverted)require(!frame.texts[i].chars[0],"Selected number drawn twice");
+  }
+  require(!std::strcmp(frame.texts[28].chars,creative?"1+2 APPLY":"1+2 LOAD"),"Grid reminder lost its label");
+  if(!creative)require(!std::strcmp(frame.texts[29].chars,"2+3 SAVE"),"Save legend missing");
+ }
+ require(selection_ink(grid::Ready)==1u,"Idle cursor must be red");
+ const u32 confirmations[]={grid::Loaded,grid::Applied,grid::Partial};
+ for(u32 notice:confirmations){
+  require(selection_ink(notice|(390u<<8))==0u && selection_ink(notice|(250u<<8))==1u,
+          "Confirmed action lost its short blink");
+ }
+ require(selection_ink(grid::Saved|(360u<<8))==0u && selection_ink(grid::Saved|(680u<<8))==1u,
+         "Save lost its slow pulse");
+ scene.audible=scene.travel;display(state,in,frame);require(frame.nodes[ui::ghost].x==640*1024,"Merged ghost visible");
  in.track=0;scene.module=0;scene.shifted=0;display(state,in,frame);
  for(u32 module=1;module<=2;++module){scene.module=module;scene.shifted=1;display(state,in,frame);
   for(u32 k=0;k<4;++k)require(frame.nodes[ui::row0+k].shade==4 && frame.nodes[ui::row0+k].paint==d::fill_and_stroke,"SHIFT row retained M1 paint");}

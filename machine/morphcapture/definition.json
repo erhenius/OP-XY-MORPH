@@ -60,7 +60,7 @@
       "stateAlignment": 4,
       "paths": 4,
       "points": 64,
-      "nodes": 235,
+      "nodes": 258,
       "texts": 32,
       "palette": 8
     },
@@ -71,7 +71,7 @@
       "aux": [
         12
       ],
-      "savedBytes": 5688,
+      "savedBytes": 5696,
       "sharedLfo": true
     }
   }

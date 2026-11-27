@@ -47,15 +47,32 @@ inline void encode(u8* p,u32 generation,const i32 (&scene)[2][8][34],
   put(p+values_at+4*((b*8+t)*34+n),u32(scene[b][t][n]));
  put(p+bytes-4,checksum(p));
 }
+// Retain complete schema and both scene banks of every out-of-scope track.
+// On a new slot, absent tracks have zeroed payload and no capture bits.
+inline void restrict_save(u8* dst,const u8* previous,u32 scope) {
+ for(u32 side=0;side<2;++side){
+  const u32 at=16+4*side;
+  put(dst+at,(get(dst+at)&scope)|(previous?(get(previous+at)&~scope):0u));
+ }
+ for(u32 t=0;t<8;++t)if(!(scope&(1u<<t))){
+  const u32 schema_at=24+24*t;
+  for(u32 i=0;i<24;++i)dst[schema_at+i]=previous?previous[schema_at+i]:0;
+  for(u32 side=0;side<2;++side){
+   const u32 at=values_at+4*(side*8+t)*34;
+   for(u32 i=0;i<4*34;++i)dst[at+i]=previous?previous[at+i]:0;
+  }
+ }
+ put(dst+bytes-4,checksum(dst));
+}
 // The shared stock M2/M3 fields are indices 8..25 in Morph's scene layout.
 // M1 (0..7) and synth SHIFT (26..33) require an exact engine/schema match.
 // Validate before calling; absent captures preserve that whole destination.
-inline u32 merge(const u8* p,i32 (&scene)[2][8][34],u32 (&masks)[2],const ShiftSchema* current){
+inline u32 merge(const u8* p,i32 (&scene)[2][8][34],u32 (&masks)[2],const ShiftSchema* current,u32 scope=255u){
  u32 partial=0;
- for(u32 t=0;t<8;++t){const bool full=same(schema(p,t),current[t]);
+ for(u32 t=0;t<8;++t){if(!(scope&(1u<<t)))continue;const bool full=same(schema(p,t),current[t]);
   for(u32 b=0;b<2;++b){if(!(get(p+16+4*b)&(1u<<t)))continue;
    // Partial recall needs an existing complete scene to preserve its M1.
-   if(!full && !(masks[b]&(1u<<t)))continue;
+   if(!full && !(masks[b]&(1u<<t))){partial|=1u<<t;continue;}
    for(u32 n=0;n<34;++n)if(full || (n>=8 && n<26))
     scene[b][t][n]=i32(get(p+values_at+4*((b*8+t)*34+n)));
    masks[b]|=1u<<t;if(!full)partial|=1u<<t;

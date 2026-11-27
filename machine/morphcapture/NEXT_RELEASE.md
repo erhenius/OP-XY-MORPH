@@ -1,3 +1,5 @@
-# gui2d22 / Trine in the instrument M3 HUD
+# Morph gui2d25
 
-On an instrument with Trine selected, capture A with Shape halfway and B with Shape fully clockwise. Hold the track and open M3. A should show band-pass and B high-pass. Check that holding Shift on AUX M2 still reveals the per-track phrases.
+Performance-grid candidate for Open-XY API 1.17. Check the red Global or Track background, steady cursor and memory numbers on M1 Shift. On AUX M3, turn K4 through the new 4-, 8- and 16-bar settings. See QUICK_REFERENCE.md for the controls.
+
+Double-click K4 on AUX M1 or the ordinary HUD to force BYPASS. In the shifted HUD, repeat K3+K4 within 350 ms. This cuts the glide, restores S on the routed tracks and preserves Transition.

@@ -1,0 +1,16 @@
+--- a/sdk/include/opxy/morph_aux_events.hpp
++++ b/sdk/include/opxy/morph_aux_events.hpp
+@@ -9,7 +9,12 @@
+     i32 turns[4];
+     i32 plain[4], modified[4];
+     void clear() { clicks=0; for (u32 i=0;i<4;++i) turns[i]=plain[i]=modified[i]=0; }
+-    void click(u32 index) { if (index<4) clicks |= 1u << index; }
++    enum : u32 { repeated_k4 = 1u << 4 };
++    void click(u32 index) {
++        if (index>=4u) return;
++        if (index==3u && (clicks&8u)) clicks |= repeated_k4;
++        clicks |= 1u << index;
++    }
+     // Clamp each pending raw detent sum to 16-bit signed. Never overflow i32.
+     static void add(i32& value, i32 delta) {
+         const i32 safe = delta>32767 ? 32767 : delta < -32768 ? -32768 : delta;

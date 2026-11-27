@@ -1,4 +1,4 @@
-# Morph quick reference — 1.3.1-dev-gui2d22
+# Morph quick reference — 1.4.0-dev-gui2d25
 
 ## AUX M1
 
@@ -8,6 +8,7 @@
 | K2 press | Capture B — outlined circle |
 | K3 press | Explicitly set S — square |
 | K4 press | Toggle LIVE/BYPASS |
+| K4 double-click | Force BYPASS and return routed tracks to S immediately |
 | K4 turn | Sweep A ↔ B |
 
 The main square travels from A to B. BYPASS uses red striping and a grey square, without a BYPASS label. The outer capsule appears only at the exact midpoint. Icons flash twice after a press. S follows instrument settings only in BYPASS; LIVE freezes S except for explicit SET S.
@@ -38,25 +39,43 @@ All phrases reach the same center and captured endpoints. Phrase assignments are
 | K2 press | Cycle Light Touch → LINEAR → EXP |
 | K2 turn | Adjust pad speed from −90% to +200%, then Instant (∞) |
 | K3 turn | Set held HUD K4 sensitivity from −95% to +300% in 5% steps |
-| K4 turn | Select slots 1–16 in numerical order |
-| K3 press | Load selected A/B preset |
-| K4 press | Save/replace selected A/B preset immediately |
+| K4 turn | Set Transition to Cut, 1/16, 1/8, 1/4, 1/2, or 1, 2, 4, 8 or 16 bars |
 
-K2 controls the horizontal pad vector. K3 controls the vertical HUD vector from the same origin. White points up for increased HUD sensitivity and red points down for decreased sensitivity. At 0%, the HUD uses the original speed. New projects start at +100%. Companions from before gui2d15 recall at 0%.
+On AUX M3, hold Shift to turn K1 for Fan spread, K2 for the low or high limit, K3 for Random delta, and K4 for the same transition setting. Press Shift + K2 to switch between high and low. Defaults are Fan 20, high 99, low 0, delta 12 and Cut. These settings apply throughout the project.
 
-Save and load require BYPASS, but playback may continue. The grid is red-striped while LIVE. A preset contains A and B, never S. For an incompatible instrument, M1 and instrument-specific SHIFT settings stay as they are; compatible M2/M3 fields load. A failed or damaged read does not partially apply a scene.
+## M1 HUD performance grids
+
+Hold the selected instrument track on M1, then hold Shift. The red frame shows which grid is active. The red background marks the active scope, Global or Track. Global follows the routing on AUX M2. Track affects the focused instrument, including when its route is off. Its sound follows Morph only while routed.
+
+| Gesture | Action |
+| --- | --- |
+| Turn K1 | Select memory 01–16 and focus the memory grid |
+| Turn K2 / K3 | Select creative row / column and focus the creative grid |
+| Turn K4 | Sweep with the existing HUD sensitivity |
+| Track held, then Shift held, tap M1 | Toggle scope for both grids |
+| Overlap K1 + K2 | Load the selected memory or apply the creative cell |
+| Overlap K2 + K3 | Save the memory in the selected scope |
+| Overlap K3 + K4 | LIVE / BYPASS. Repeat the chord to force BYPASS |
+
+Double-click K4 in the ordinary instrument HUD or on AUX M1, or repeat the shifted HUD bypass chord within 350 ms. The first press acts immediately. The second skips the glide and starts restoring S across the routed tracks. Your Transition setting is remembered for the next move.
+
+The rows are **All**, **Synth**, **Filter**, and **Envelopes**. Synth includes supported engine controls and decoded Shift fields. Filter edits the four filter controls. Envelopes edits AMP and FILTER ADSR. All also includes sends, glide and level. The columns are **Limits**, **Fan**, **Random A**, and **Random B**. Limits sets A high and B low. Fan at 10 around 50 sets A to 60 and B to 40. At an edge the spread contracts equally. Random changes one endpoint by up to its configured delta on each application.
+
+The cursor stays steady as you browse. Recall and Apply blink briefly. A verified save gives one longer pulse. A Track save updates that track in the selected slot and preserves the others. A new slot may contain just one track. Partial recalls keep missing tracks and incompatible instrument-specific fields. The slot contains A/B. S is a separate return snapshot.
+
+The red LIVE marker follows the requested sweep position. The grey marker follows accepted controller writes and merges at the destination. The transition follows the project tempo over full A-to-B travel. At 120 BPM, 4, 8 and 16 bars take 8, 16 and 32 seconds respectively. Rapid gestures retarget the same movement. A fixed sweep position can still fade to changed scene values.
 
 ## Instrument HUD
 
-Existing hold/latch, bank selection and edit gestures are unchanged. Red values/curves identify the edited scene; a white title background identifies the selected bank. Filled circle = A, outlined circle = B, grey square = S. HUD numbers show 0–99; underlying values retain full precision.
+Existing hold/latch, bank selection and edit gestures are unchanged. Red values/curves identify the edited scene; a white title background identifies the selected bank. Filled circle = A, outlined circle = B, the S row shows the return snapshot. The grey trailing square in the sweep shows applied travel. HUD numbers show 0–99; underlying values retain full precision.
 
-M1 keeps rows. M2 shows Amp/Filter A above Amp/Filter B. M3 shows the current filter type with A/B control-position graphics. SHIFT shows stock icons and current/A/B columns; unsupported scene fields show dashes. The right sweep is vertical, with A at the top.
+M1 keeps rows. M2 shows Amp/Filter A above Amp/Filter B. M3 shows the current filter type with A/B control-position graphics. M2 and M3 with SHIFT show stock icons and current/A/B columns; unsupported scene fields show dashes. The right sweep is vertical, with A at the top.
 
 HUD M2 uses red only for the selected scene/envelope; AMP/FILTER title highlighting identifies the current bank. HUD M3 keeps the filter type name and shows values beside their graphical controls instead of CUT/Q/ENV/KEY text rows.
 
 ## gui2d2 display details
 
-AUX M3 uses smooth square Light Touch/EXP curves. All sixteen preset slots are selectable with one active highlight. Instrument menu paint hides after 1.5 seconds of an eligible held HUD; menu actions remain available.
+AUX M3 uses smooth square Light Touch/EXP curves. M1 HUD Shift contains the sixteen memory slots. Instrument menu paint hides after 1.5 seconds of an eligible held HUD; menu actions remain available.
 
 Dynamic filter: K1 low cut / high-pass cutoff, K2 compression (C), K3 distortion (D), K4 high cut / low-pass cutoff. Cutoff edges are independent. C/D bars are parameter amounts. Other filters use the matching stored model and stock-derived outlines with a moving resonance value.
 
