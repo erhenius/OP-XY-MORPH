@@ -9,7 +9,7 @@ import zipfile
 
 root = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description=__doc__)
-default = root / 'release/Morph_gui2d25_Native.zip'
+default = root / 'release/Morph_gui2d28_Native.zip'
 parser.add_argument('output', nargs='?', type=Path, default=default)
 # Older scripts supplied a base bundle followed by an output path.
 parser.add_argument('legacy_output', nargs='?', type=Path, help=argparse.SUPPRESS)
@@ -23,6 +23,12 @@ machine = root / manifest['machine']
 for p in sorted(machine.rglob('*')):
     if p.is_file() and not any(s.startswith('.') or s=='__pycache__' for s in p.relative_to(machine).parts) and p.suffix!='.pyc':
         files[p.relative_to(root).as_posix()] = p.read_bytes()
+# Use the original documents when reproducing a hardware-tested archive whose
+# guide or release notes have since received a correction in the checkout.
+bundled_docs = root / 'docs/source/native' / manifest['name']
+if bundled_docs.is_dir():
+    files['Morph-Quick-Reference.pdf'] = (bundled_docs/'Morph-Quick-Reference.pdf').read_bytes()
+    files[manifest['machine']+'/NEXT_RELEASE.md'] = (bundled_docs/'NEXT_RELEASE.md').read_bytes()
 for entry in manifest['patches']:
     data = (root/entry['path']).read_bytes()
     if hashlib.sha256(data).hexdigest() != entry['sha256']:

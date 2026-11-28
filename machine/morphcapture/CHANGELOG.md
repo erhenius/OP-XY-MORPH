@@ -1,3 +1,15 @@
+# 1.4.0-dev-gui2d28
+
+Stock song scene changes preserve A/B, LIVE, movement origin, current sweep, routing and phrases. Each incoming pattern provides its own S. A shared pattern retains its original return values while Morph is applied. Morph releases its own stored changes when leaving a pattern. A different instrument or filter keeps its model-specific controls, while compatible controls continue to follow the sweep.
+
+# 1.4.0-dev-gui2d27
+
+Hold a numbered instrument track through a stock song scene change to keep its HUD open. Adding Shift after the track keeps the shifted controls available. Releasing the track closes the momentary HUD. Morph reads the incoming scene before accepting another edit.
+
+# 1.4.0-dev-gui2d26
+
+The latched instrument HUD resumes after playback advances to another stock scene with Morph on AUX 4 in the same project. The new scene starts with its own A/B/S values. Encoder input resumes after the HUD appears.
+
 # 1.4.0-dev-gui2d25
 
 Double-click the AUX M1 or HUD bypass control for an immediate return to S. The shifted HUD accepts the same gesture by repeating its K3+K4 chord. Single presses retain the selected transition.

@@ -1,0 +1,73 @@
+diff --git a/sdk/include/opxy/morph_store_bridge.hpp b/sdk/include/opxy/morph_store_bridge.hpp
+index 5a67dc1..3628d2e 100644
+--- a/sdk/include/opxy/morph_store_bridge.hpp
++++ b/sdk/include/opxy/morph_store_bridge.hpp
+@@ -31,6 +31,24 @@ struct Session {
+         return true;
+     }
+ };
++// One GUI latch can wait for a fresh session during a stock scene change.
++// Only the current continuous Morph assignment can redeem it.
++struct HudSceneLatch {
++    u32 project;
++    bool remember(const Session& old, u32 current, u32 scene, bool playing) {
++        // Called only after a failed full session check. During playback allow
++        // either ordering of the pattern-block change and the scene number.
++        project = current && old.active && old.project == current &&
++                  (playing || old.scene != scene) ? current : 0u;
++        return project != 0u;
++    }
++    bool take(const Session& next, u32 current, u32 scene) {
++        const bool resume = project && project == current && next.active &&
++                            next.project == current && next.scene == scene;
++        project = 0u;
++        return resume;
++    }
++};
+ struct Pending {
+     u32 block;
+     i32 current;
+@@ -47,6 +65,8 @@ extern "C" opxy::u32 sdk_morph_stored_once_take_feedback();
+ extern "C" bool sdk_morph_session_context_begin();
+ extern "C" bool sdk_morph_session_context_ok();
+ extern "C" void sdk_morph_session_context_end();
++extern "C" bool sdk_morph_hud_remember_scene_latch(bool playing);
++extern "C" bool sdk_morph_hud_take_scene_latch();
+ extern "C" bool sdk_morph_setbase_context_begin();
+ extern "C" bool sdk_morph_setbase_context_ok();
+ extern "C" bool sdk_morph_setbase_current_read(opxy::u32 track,opxy::u32 index,opxy::i32* out);
+diff --git a/sdk/platform/opxy-1.2.1/track_control.cpp b/sdk/platform/opxy-1.2.1/track_control.cpp
+index cef0dd6..87b976e 100644
+--- a/sdk/platform/opxy-1.2.1/track_control.cpp
++++ b/sdk/platform/opxy-1.2.1/track_control.cpp
+@@ -204,6 +204,7 @@ bool morph_callback;
+ control::Overlay* morph_overlay;
+ opxy::morphport::Session morph_session={};
+ opxy::morphport::Session morph_setbase={};
++opxy::morphport::HudSceneLatch morph_scene_latch={};
+ opxy::morphport::Pending morph_pending[control::store_capacity]={};
+ opxy::morphmidi::Latest morph_midi={};
+ opxy::morphpad::Input morph_pad={};
+@@ -274,6 +275,7 @@ bool morph_check(const opxy::morphport::Session& session) {
+     return session.matches(p,byte(p+6u),blocks);
+ }
+ void morph_reset_bridge() {
++    morph_scene_latch.project=0u;
+     morph_midi.clear();
+     morph_callback=false;morph_overlay=nullptr;
+     morph_session.clear();morph_setbase.clear();
+@@ -607,6 +609,14 @@ extern "C" bool sdk_morph_session_context_begin() {
+ extern "C" bool sdk_morph_session_context_ok() {
+     return morph_live_context() && morph_check(morph_session);
+ }
++extern "C" bool sdk_morph_hud_remember_scene_latch(bool playing) {
++    const u32 p=morph_live_context()?word(0x840a0524):0u;
++    return morph_scene_latch.remember(morph_session,p,p?byte(p+6u):0u,playing);
++}
++extern "C" bool sdk_morph_hud_take_scene_latch() {
++    const u32 p=morph_live_context()?word(0x840a0524):0u;
++    return morph_scene_latch.take(morph_session,p,p?byte(p+6u):0u);
++}
+ // GUI-thread read-only view: the session outlives the control callback.
+ // Revalidate owner, project, scene and all instrument blocks on every read.
+ // This grants no queue, write permission, or controller-callback lifetime.

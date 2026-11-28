@@ -3,6 +3,7 @@
 #include <cstdlib>
 using namespace morphcapture;
 extern "C" i32 sdk_control_display(u32){return 0;}
+extern "C" bool sdk_morph_hud_retain_frame(u32){return false;}
 extern "C" bool sdk_morph_hud_snapshot_read(u32,hud::Snapshot*){return false;}
 static u32 seed=31;
 u32 next_word(){seed=seed*1664525u+1013904223u;return seed;}

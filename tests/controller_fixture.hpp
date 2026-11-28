@@ -14,6 +14,14 @@ bool valid=true,held=true,other_held=false,shifted=false,playing=false,read_erro
 bool inject_bad_readback=false,drop_write=false,lfo=false,locks=false;
 u32 track=2,module=0,submits=0,max_submits=0,files_written=0,engine=123,midi=999;
 bool pad_ok=false;u32 visual_filter=9;
+u32 project=1,scene_number=0;
+u32 blocks[8]={1,2,3,4,5,6,7,8};
+u32 engine_offset[8]={},filter_offset[8]={};
+bool tempo_held=false,instrument_held=false;
+opxy::morphport::Session session={};
+opxy::morphport::HudSceneLatch scene_latch={};
+// A shared pattern can have a dry value under a still-applied Morph write.
+const i32 (*dry_values)[72]=nullptr;
 i32 pressure=0;
 std::vector<u8> files[16][2];
 opxy::platform::MorphAuxEvents input={};
@@ -47,10 +55,39 @@ decltype(sdk_morph_hud_turn_suppress) sdk_morph_hud_turn_suppress=nullptr;
 decltype(sdk_morph_hud_raw_turn_route) sdk_morph_hud_raw_turn_route=nullptr;
 decltype(sdk_morph_scramble_done) sdk_morph_scramble_done=nullptr;
 decltype(sdk_morph_grid_key) sdk_morph_grid_key=nullptr;
-bool sdk_morph_session_context_ok(){return mock::valid;}
-bool sdk_morph_session_context_begin(){return mock::valid;}
-void sdk_morph_session_context_end(){}
-bool sdk_morph_view_context_ok(){return mock::valid;}
+bool sdk_morph_session_context_ok(){
+ return mock::valid && mock::session.matches(mock::project,mock::scene_number,mock::blocks);
+}
+bool sdk_morph_session_context_begin(){
+ if(!mock::valid || !mock::project)return false;
+ mock::session.begin(mock::project,mock::scene_number,mock::blocks);
+ return true;
+}
+void sdk_morph_session_context_end(){mock::session.clear();}
+bool sdk_morph_view_context_ok(){return sdk_morph_session_context_ok();}
+bool sdk_morph_hud_same_project_view(bool playing){
+ return mock::valid && opxy::morphport::HudSceneLatch::same_project(mock::session,mock::project,mock::scene_number,playing);
+}
+bool sdk_morph_hud_remember_scene_latch(bool playing){
+ return mock::scene_latch.remember(mock::session,mock::valid?mock::project:0,mock::scene_number,playing);
+}
+bool sdk_morph_hud_take_scene_latch(){
+ return mock::scene_latch.take(mock::session,mock::valid?mock::project:0,mock::scene_number);
+}
+u32 sdk_morph_song_owner(){return mock::valid?mock::project:0;}
+bool sdk_morph_song_bind(u32* filters){
+ if(!sdk_morph_session_context_ok())return false;
+ for(u32 t=0;t<8;++t)filters[t]=mock::visual_filter+mock::filter_offset[t];
+ return true;
+}
+bool sdk_morph_song_dry_read(u32 t,const u32* ix,u32 count,i32* out){
+ if(!sdk_morph_session_context_ok() || mock::read_error)return false;
+ const i32* source=mock::dry_values?mock::dry_values[t]:mock::values[t];
+ for(u32 j=0;j<count;++j)out[j]=source[ix[j]];
+ return true;
+}
+void sdk_morph_song_accept_base(){mock::dry_values=nullptr;}
+void sdk_morph_song_forget(){mock::dry_values=nullptr;}
 bool sdk_morph_setbase_context_ok(){return mock::valid;}
 bool sdk_morph_setbase_context_begin(){return mock::valid;}
 void sdk_morph_setbase_context_end(){}
@@ -60,7 +97,9 @@ u32 sdk_morph_gui_ready(){return mock::valid;}
 u32 sdk_morph_gui_shift_held(){return mock::shifted;}
 u32 sdk_morph_gui_module(){return mock::module;}
 u32 sdk_morph_other_track_held(u32){return mock::other_held;}
-u32 sdk_morph_gui_key_down(u32){return 0;}
+u32 sdk_morph_gui_key_down(u32 key){
+ return (key==1 && mock::tempo_held) || (key==2 && mock::instrument_held);
+}
 u32 sdk_morph_gui_encoder_down(u32){return 0;}
 void sdk_morph_gui_turns_reset(){}
 bool sdk_morph_stored_current_read(u32 t,u32 i,i32* v){*v=mock::values[t][i];return mock::valid;}
@@ -71,12 +110,14 @@ u32 sdk_morph_stored_once_take_feedback(){return 0;}
 bool sdk_morph_hud_m1_map(u32,morph_m1::Map* out){morph_m1::clear(*out);return true;}
 bool sdk_morph_hud_m1_toggle(u32){return true;}
 bool sdk_morph_view_visual_batch(u32 t,const u32* ix,i32* v,u32* filter,i32* play,i32* bend){
- *filter=mock::visual_filter;*play=0;*bend=0;return sdk_morph_stored_batch_read(t,ix,26,v);
+ *filter=mock::visual_filter+mock::filter_offset[t];*play=0;*bend=0;return sdk_morph_stored_batch_read(t,ix,26,v);
 }
 u32 sdk_morph_grid_slots(u32,u8* choices){std::memset(choices,0,8);choices[1]=3;return 15;}
 bool sdk_morph_persist_identity(opxy::morphport::ShiftSchema* schema,u32* patterns){
- for(u32 t=0;t<8;++t){schema[t]={};schema[t].engine=mock::engine+t;schema[t].count=2;schema[t].choices[1]=3;}
- for(u32 i=0;i<10;++i)patterns[i]=i;
+ for(u32 t=0;t<8;++t){schema[t]={};schema[t].engine=mock::engine+t+mock::engine_offset[t];schema[t].count=2;schema[t].choices[1]=3;}
+ patterns[0]=mock::scene_number;
+ for(u32 i=0;i<8;++i)patterns[i+1]=mock::blocks[i]-1;
+ patterns[9]=0;
  return mock::valid;
 }
 void sdk_morph_pad_request(bool){}

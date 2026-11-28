@@ -1,9 +1,10 @@
-# Morph gui2d25
+# Morph gui2d28
 
-The maintainer tested `1.4.0-dev-gui2d25` on OP-XY hardware and reported a pass on all counts.
+The maintainer reported a full OP-XY hardware pass for `1.4.0-dev-gui2d28` on 28 November 2026. It uses Open-XY API 1.17.
 
-- On the M1 Shift HUD, turn K1 to select one of 16 memories. K2 and K3 select a creative action. Both grids use the scope highlighted in red, Global or Track.
-- AUX M3 K4 sets the transition time for a full A-to-B sweep, from Cut through 16 bars.
-- Double-click K4 on AUX M1 or the ordinary instrument HUD to return routed tracks directly to S. In the shifted HUD, repeat the K3+K4 chord within 350 ms. The next sweep uses the selected transition time.
+- **Stock song scenes.** With Morph on AUX 4 in the same project, A and B, LIVE, sweep position, movement origin, routing and phrases carry across a stock scene change. S follows the incoming patterns. BYPASS returns routed tracks to their own stored sounds, including patterns shared between scenes.
+- **Instrument HUD.** A latched HUD follows playback. A held HUD stays open while the numbered track is down. Hold the track first and then Shift to keep the shifted controls available. Release the track to close a momentary HUD.
+- **Different synths or filters.** Compatible controls keep following the sweep. Each incoming model retains its model-specific settings where the captures differ. Stock parameter locks keep playing.
+- **Project saves.** A project opens in BYPASS. Use gui2d28 or later for companions that contain captures from different models. Portable A/B slots require matching endpoint models for each selected track.
 
 [Illustrated quick reference](Morph-Quick-Reference.pdf) · [Performance grids](PERFORMANCE-GRID.md) · [Validation](VALIDATION.md)

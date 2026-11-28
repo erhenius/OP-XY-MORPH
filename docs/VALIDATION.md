@@ -1,5 +1,17 @@
 # Validation and accepted state
 
+## gui2d28 stock song scenes
+
+The maintainer reported a full OP-XY hardware pass for `1.4.0-dev-gui2d28` on 28 November 2026. The accepted build carries A/B and LIVE across stock song scenes, takes S from the incoming patterns, and keeps the latched, held and track-then-Shift HUD gestures available during playback.
+
+The repository host suite passed with the eight manifest patches applied in order to Open-XY `ca122f4062f08f13a3023904620a4c35ff9b4a45` (API 1.17). The scene regression covers the following cases.
+
+- A numbered track held, that track held before Shift, and a latched HUD. A retained frame blocks edits until the incoming scene is ready. Releasing the track closes the momentary HUD.
+- The same sweep, A/B, origin, routing and phrases after a scene change. BYPASS restores each routed track’s incoming S, including a shared pattern. Excluded tracks keep their sound.
+- Model-specific controls on an incoming synth or filter, compatible envelope movement, mixed-model v10 save/reload and a different project starting in BYPASS. A separate check exercises the SDK’s restoration of departing pattern values after a stock edit.
+
+The suite also passed 16,250 GUI checks. The eight-track performance fixture peaked at 16 writes per tick. Both ZIPs passed their file-by-file checkout checks, and a rebuilt native ZIP matched the hardware-tested archive byte for byte. The [provenance record](PROVENANCE.md) gives its SHA-256 and identifies the two documents corrected for the repository.
+
 ## gui2d25 immediate bypass
 
 The host controller fixture exercises separate and same-tick presses on AUX M1 K4, ordinary HUD K4 and the shifted M1 bypass chord. It checks long returns, a completed Cut return, excluded tracks, timeout, mute, both readbacks and the 16-write submission ceiling. The maintainer reported that gui2d25 passed all checks on OP-XY hardware. The release bundle is the same native ZIP used for that test.
@@ -27,7 +39,7 @@ TE Builder 0.5.8 build 30 prepared the package alone and in two orders with Trin
 | gui2d14 | Owner reported smooth routed encoder movement on hardware |
 | gui2d16 | Public source package with AUX M3 controls and curves. Temporary sweep diagnostics removed |
 
-gui2d14 was reported smooth on hardware. gui2d16 is the current public source release. The Trine HUD update was confirmed on OP-XY hardware on 18 November 2026.
+gui2d14 was reported smooth on hardware. The gui2d16 public source release included the Trine HUD update, confirmed on OP-XY hardware on 18 November 2026.
 
 ## gui2d16 host checks
 

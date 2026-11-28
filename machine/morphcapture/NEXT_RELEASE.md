@@ -1,5 +1,5 @@
-# Morph gui2d25
+# Morph gui2d28
 
-Performance-grid candidate for Open-XY API 1.17. Check the red Global or Track background, steady cursor and memory numbers on M1 Shift. On AUX M3, turn K4 through the new 4-, 8- and 16-bar settings. See QUICK_REFERENCE.md for the controls.
+The maintainer reported a full OP-XY hardware pass for this build. During stock song scene changes in the same project, Morph keeps A, B, LIVE and the current sweep. S follows the incoming pattern on each track. Press BYPASS to hear its stored sound.
 
-Double-click K4 on AUX M1 or the ordinary HUD to force BYPASS. In the shifted HUD, repeat K3+K4 within 350 ms. This cuts the glide, restores S on the routed tracks and preserves Transition.
+The instrument HUD follows playback when latched or held. For the shifted HUD, hold the numbered track before Shift. See [the quick reference](QUICK_REFERENCE.md) for gestures and mixed-model project saves.

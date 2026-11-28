@@ -14,7 +14,13 @@ Morph is a custom OP-XY machine that captures **A and B scenes across all eight 
 
 AUX is Morph's home for capture, routing, pad settings and transition time. Hold a selected instrument track to open its **Morph HUD**, where you can inspect and edit the captured scenes beside the sound controls.
 
-**Source version** `1.4.0-dev-gui2d25` · **Open-XY API** `1.17` · **Firmware baseline** stock OS `1.2.1` with the supplied SDK integration. The maintainer confirmed this build on OP-XY hardware.
+**Source version** `1.4.0-dev-gui2d28` · **Open-XY API** `1.17` · **Firmware baseline** stock OS `1.2.1` with the supplied SDK integration. The maintainer confirmed this build on OP-XY hardware.
+
+### Playing across song scenes
+
+With Morph LIVE on AUX 4, change stock song scenes in the same project and the sweep continues from its current position. A and B, the movement origin, routing and phrases carry over. S picks up each incoming pattern’s stored sound, so pressing BYPASS returns routed tracks to that sound. A pattern shared by two scenes keeps its original return sound.
+
+If a scene uses a different synth or filter, that model keeps its own controls. Compatible parameters still follow Morph, and stock parameter locks continue to play.
 
 ## Read the circles
 
@@ -55,7 +61,7 @@ This 12-second loop uses the gui2d16 renderer with scripted inputs and a substit
 
 ### Instrument HUD: edit the scenes
 
-Hold the selected instrument track for **150 ms** to open the HUD. Release to close, or use the latch gesture described in the guide.
+Hold the selected numbered instrument track for **150 ms** to open the HUD. Keep holding it as playback changes scenes, or add **Shift after the track** to keep the shifted HUD open. Release the track to close a momentary HUD. **Shift + Tempo** latches the HUD across scene changes. Press **Instrument** to clear the latch.
 
 - **M1:** supported instrument parameters in A/S/B rows.
 - **M1 with Shift** opens two 4×4 grids. K1 selects memory. K2 and K3 select a creative action. K4 sweeps. Overlap K1+K2 to load or apply, or K2+K3 to save memory. Hold Track, then Shift, then tap M1 to toggle Global / Track.
@@ -75,7 +81,7 @@ The stock scramble/copy/paste/save menu hides after **1.5 seconds** of eligible 
 4. On AUX M2, choose which tracks should follow the performance.
 5. Return to M1 and turn **K4** to sweep. Press K4 to enter BYPASS and return participating tracks to S.
 
-Press **K3** on AUX M1 to explicitly set S. S follows stored instrument settings in BYPASS and stays frozen in LIVE except for explicit SET S.
+Press **K3** on AUX M1 to set S explicitly. In BYPASS, S follows stored instrument settings. In LIVE, S holds within the current scene and takes the incoming pattern’s values when the song changes scenes.
 
 ![LIVE and BYPASS side by side: the latter uses red striping and a grey position square](docs/images/morph-live-bypass.png)
 
@@ -89,7 +95,7 @@ Press **K3** on AUX M1 to explicitly set S. S follows stored instrument settings
 | **Recording** | While playing, hold RECORD and turn AUX M1 K4. Only this physical AUX encoder movement is recorded as Morph automation. |
 | **Erase automation** | Hold BAR, then press M2 on Morph AUX. This clears all parameter locks in that AUX pattern, retaining notes and other tracks. |
 | **A/B presets** | On the M1 Shift HUD, turn K1 to select 01–16. K1+K2 loads and K2+K3 saves the selected scope. Track saves preserve the other seven tracks in the file. Both gestures work in LIVE. |
-| **Project persistence** | Keep the `.xy` project and its `.oxy` companion together. The companion stores Morph snapshots, pad and HUD settings, and the recording origin. gui2d25 reads the earlier companions and saves settings and scope in version 9. To reopen the project in gui2d23, choose a Transition of 2 bars or less and save before rolling back. |
+| **Project persistence** | Keep the `.xy` project and its `.oxy` companion together. Loading a project starts in BYPASS. gui2d28 reads companion versions 1–10. It writes v9 when the stored models match and v10 when they differ. Open mixed-model saves with gui2d28 or later. |
 
 Double-click K4 on AUX M1 or the ordinary instrument HUD to return immediately to S. In the shifted HUD, repeat the K3+K4 bypass chord. The next sweep uses your selected Transition time.
 
@@ -97,7 +103,7 @@ Manual BYPASS stays bypassed when the LFO or recorded movement continues. Exclud
 
 ## Install or update
 
-Download the [Morph build bundle](release/Morph_gui2d25_Native.zip) and choose **File → Import Machine ZIP…** in TE Builder. The bundle includes the current machine source and its Morph SDK integration. The manifest pins the compatible Open-XY revision. See [Installation](docs/INSTALLATION.md) for SDK setup and packaging instructions. The [machine-only source ZIP](release/Morph_gui2d25_Source.zip) is also available.
+Download the [Morph build bundle](release/Morph_gui2d28_Native.zip) and choose **File → Import Machine ZIP…** in TE Builder. The bundle includes the current machine source and its Morph SDK integration. The manifest pins the compatible Open-XY revision. See [Installation](docs/INSTALLATION.md) for SDK setup and packaging instructions. The [machine-only source ZIP](release/Morph_gui2d28_Source.zip) is also available.
 
 ## Development
 

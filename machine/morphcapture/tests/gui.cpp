@@ -6,6 +6,7 @@
 using namespace morphcapture;
 static i32 words[16]={};static hud::Snapshot scene={};static u32 reads=0,checks=0;
 extern "C" i32 sdk_control_display(u32 n){return n<16?words[n]:0;}
+extern "C" bool sdk_morph_hud_retain_frame(u32){return false;}
 extern "C" bool sdk_morph_hud_snapshot_read(u32,hud::Snapshot* out){++reads;*out=scene;return true;}
 void require(bool v,const char* message){++checks;if(!v){std::fprintf(stderr,"FAIL: %s\n",message);std::exit(1);}}
 int main(){

@@ -1,0 +1,66 @@
+diff --git a/sdk/host/display_preview.cpp b/sdk/host/display_preview.cpp
+index 38caa34..4c562ed 100644
+--- a/sdk/host/display_preview.cpp
++++ b/sdk/host/display_preview.cpp
+@@ -37,3 +37,4 @@ opxy::draw::ShiftRow* opxy_display_shift() { return &shift_row; }
+ extern "C" bool sdk_morph_hud_snapshot_read(opxy::u32, morphcapture::hud::Snapshot*) {
+     return false;
+ }
++extern "C" bool sdk_morph_hud_retain_frame(opxy::u32) { return false; }
+diff --git a/sdk/include/opxy/morph_hud_snapshot.hpp b/sdk/include/opxy/morph_hud_snapshot.hpp
+index 1140358..3b1127c 100644
+--- a/sdk/include/opxy/morph_hud_snapshot.hpp
++++ b/sdk/include/opxy/morph_hud_snapshot.hpp
+@@ -35,5 +35,6 @@ static_assert(sizeof(Snapshot)==552u,"Morph V1 HUD snapshot ABI changed");
+ }}
+ extern "C" bool sdk_morph_hud_snapshot_read(opxy::u32 track, morphcapture::hud::Snapshot* out)
+     __asm__("sdk_morph_hud_snapshot_read");
++extern "C" bool sdk_morph_hud_retain_frame(opxy::u32 track) __asm__("sdk_morph_hud_retain_frame");
+ 
+ extern "C" bool sdk_morph_view_visual_batch(opxy::u32 track,const opxy::u32* indices,opxy::i32* out,opxy::u32* filter,opxy::i32* play,opxy::i32* bend) __asm__("sdk_morph_view_visual_batch");
+diff --git a/sdk/include/opxy/morph_store_bridge.hpp b/sdk/include/opxy/morph_store_bridge.hpp
+index 3628d2e..0b44345 100644
+--- a/sdk/include/opxy/morph_store_bridge.hpp
++++ b/sdk/include/opxy/morph_store_bridge.hpp
+@@ -35,11 +35,13 @@ struct Session {
+ // Only the current continuous Morph assignment can redeem it.
+ struct HudSceneLatch {
+     u32 project;
++    static bool same_project(const Session& old, u32 current, u32 scene, bool playing) {
++        return current && old.active && old.project == current && (playing || old.scene != scene);
++    }
+     bool remember(const Session& old, u32 current, u32 scene, bool playing) {
+         // Called only after a failed full session check. During playback allow
+         // either ordering of the pattern-block change and the scene number.
+-        project = current && old.active && old.project == current &&
+-                  (playing || old.scene != scene) ? current : 0u;
++        project = same_project(old,current,scene,playing) ? current : 0u;
+         return project != 0u;
+     }
+     bool take(const Session& next, u32 current, u32 scene) {
+@@ -67,6 +69,7 @@ extern "C" bool sdk_morph_session_context_ok();
+ extern "C" void sdk_morph_session_context_end();
+ extern "C" bool sdk_morph_hud_remember_scene_latch(bool playing);
+ extern "C" bool sdk_morph_hud_take_scene_latch();
++extern "C" bool sdk_morph_hud_same_project_view(bool playing);
+ extern "C" bool sdk_morph_setbase_context_begin();
+ extern "C" bool sdk_morph_setbase_context_ok();
+ extern "C" bool sdk_morph_setbase_current_read(opxy::u32 track,opxy::u32 index,opxy::i32* out);
+diff --git a/sdk/platform/opxy-1.2.1/track_control.cpp b/sdk/platform/opxy-1.2.1/track_control.cpp
+index 87b976e..dc2389b 100644
+--- a/sdk/platform/opxy-1.2.1/track_control.cpp
++++ b/sdk/platform/opxy-1.2.1/track_control.cpp
+@@ -617,6 +617,13 @@ extern "C" bool sdk_morph_hud_take_scene_latch() {
+     const u32 p=morph_live_context()?word(0x840a0524):0u;
+     return morph_scene_latch.take(morph_session,p,p?byte(p+6u):0u);
+ }
++// Paint may arrive before the controller's scene notification. This check
++// permits reuse of a drawn frame only. It grants no session or input rights.
++extern "C" bool sdk_morph_hud_same_project_view(bool playing) {
++    if(word(kProjectLoading) || !morph_session.active || !morph_unique_owner() || muted(kMorphHost))return false;
++    const u32 p=word(0x840a0524);
++    return opxy::morphport::HudSceneLatch::same_project(morph_session,p,p?byte(p+6u):0u,playing);
++}
+ // GUI-thread read-only view: the session outlives the control callback.
+ // Revalidate owner, project, scene and all instrument blocks on every read.
+ // This grants no queue, write permission, or controller-callback lifetime.

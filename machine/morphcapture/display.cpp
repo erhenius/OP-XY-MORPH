@@ -431,9 +431,14 @@ inline void filter(Frame& f,const hud::Snapshot& s,u32 side,CurveCache* cache=0)
  number(value,norm(v[3]));txt(f,text+3,35,81+row,value,750);
 }
 inline void display(DisplayState& state,const d::Input& input,Frame& f){
+ hud::Snapshot s={};
+ const bool fresh=input.track<8 && sdk_morph_hud_snapshot_read(input.track,&s) && s.abi==hud::kSnapshotABI;
+ // The SDK retains this frame between paints. A single GUI-side handoff can
+ // leave it in place without copying a snapshot or allocating a second frame.
+ if(!fresh && input.track<8 && state.track==input.track && sdk_morph_hud_retain_frame(input.track))return;
  init_frame(f);blink(state,input);
  if(input.track==11){aux(f,state);return;}
- hud::Snapshot s={};if(input.track>=8 || !sdk_morph_hud_snapshot_read(input.track,&s)||s.abi!=hud::kSnapshotABI){txt(f,0,12,28,"Morph unavailable");return;}
+ if(!fresh){state.track=0xffffffffu;txt(f,0,12,28,"Morph unavailable");return;}
  node(f,ui::divider,0,0);sweep(f,s.travel,s.mode!=0,true,s.audible,(s.settings>>28)!=0u);
  if(s.shifted && s.module==0){performance_hud(f,s);return;}
  if(s.shifted&&s.module!=0){shift(f,s);return;}

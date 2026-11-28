@@ -4,6 +4,7 @@ using namespace morphcapture;
 static i32 words[16]={};static hud::Snapshot scene={};
 extern "C" i32 sdk_control_display(u32 n){return n<16?words[n]:0;}
 extern "C" bool sdk_morph_hud_snapshot_read(u32,hud::Snapshot* out){*out=scene;return true;}
+extern "C" bool sdk_morph_hud_retain_frame(u32){return false;}
 void output(const char* name,Frame& f){
  std::printf("{\"name\":\"%s\",\"nodes\":[",name);
  for(u32 i=0;i<Frame::node_count;++i){const auto& n=f.nodes[i];std::printf("%s[%d,%d,%d,%d,%d,%u,%u]",i?",":"",n.x,n.y,n.scale,n.cos,n.sin,n.shade,n.paint);}

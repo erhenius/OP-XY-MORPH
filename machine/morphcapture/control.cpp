@@ -4,6 +4,7 @@
 #include <opxy/morph_store_bridge.hpp>
 #include "morph_automation.hpp"
 #include "morph_presets.hpp"
+#include "morph_song.hpp"
 #include "morph_grid.hpp"
 #include <opxy/morph_preset_files.hpp>
 #include "morph_midi.hpp"
@@ -82,6 +83,7 @@ struct Performance {
  bool creative,track_only,edit_low,aux_flip,returning,awaiting_feedback,timed_transaction;
 };
 static Performance perf={};
+static song::Context song_state={};
 static u32 fan_groups[8]={};
 static opxy::u8 discrete[8][8]={},shift_choices[8][8]={};
 inline void clear_anchors(){for(u32 t=0;t<8;++t)fan_groups[t]=0;}
@@ -92,6 +94,10 @@ inline void reset_motion(){
 inline u32 grid_word(){
  return perf.slot|(perf.row<<4)|(perf.col<<6)|(u32(perf.creative)<<8)|
         (u32(perf.track_only)<<9)|(u32(perf.edit_low)<<10);
+}
+inline void restore_grid_focus(u32 selection){
+ perf.slot=selection&15u;perf.row=(selection>>4)&3u;perf.col=(selection>>6)&3u;
+ perf.creative=(selection&256u)!=0;perf.track_only=(selection&512u)!=0;
 }
 inline void notify_grid(grid::Notice n){
  perf.notice=n;
@@ -107,9 +113,22 @@ static opxy::u8 preset_data[2][morph_presets::bytes];
 
 struct HudLatch { u32 primed, track, last_tempo, last_instrument, enabled; };
 static HudLatch hud_latch={};
-static HudDelay hud_delay={};
-static MenuDelay menu_delay={};
-static u32 hud_track_seen_unshifted=0u,hud_track_first_shift=0u; // zero-initialized, not a C++ object constructor
+static bool hud_scene_latch_pending=false;
+// The lifetime of a numbered track key is independent of a stock song scene.
+struct HudHold {
+ HudDelay delay;
+ MenuDelay menu;
+ u32 grid_focus;
+ bool filter_bank,edit_b;
+ bool seen_unshifted,track_first_shift,waiting,presented,retaining;
+ bool still_down(u32 track) const {
+  return seen_unshifted && hud_latch.primed && hud_latch.track==track && track<8u &&
+         sdk_morph_gui_ready() && sdk_morph_track_held(track) &&
+         !sdk_morph_other_track_held(track) && !sdk_morph_gui_key_down(2u);
+ }
+};
+static HudHold hud_hold={};
+static bool hud_hold_owns_handoff(u32 track);
 // Extra GUI-only edit state does not duplicate A/B/S controller snapshots.
 struct HudTurnInput {
  i32 steps[4]; u32 k4_held,track,bank,module,shifted;
@@ -128,10 +147,11 @@ static bool grid_key(u32 track,u32 key,bool down) {
   if(key==11u && down)perf.aux_flip=!perf.aux_flip;
   return true;
  }
- if(track>=8u || !sdk_morph_hud_frame_authorized(track) ||
-    !sdk_morph_gui_shift_held() || sdk_morph_gui_module()!=0u)return false;
+ if(track>=8u || !sdk_morph_gui_shift_held() || sdk_morph_gui_module()!=0u)return false;
+ if(!sdk_morph_hud_frame_authorized(track))
+  return (key==6u || (key>=10u && key<=13u)) && hud_hold_owns_handoff(track);
  if(key==6u){
-  if(!sdk_morph_track_held(track) || !hud_track_first_shift)return false;
+  if(!sdk_morph_track_held(track) || !hud_hold.track_first_shift)return false;
   if(down){perf.owner=track;perf.pending=grid::Scope;}
   return true;
  }
@@ -190,7 +210,7 @@ extern "C" bool sdk_morph_hud_raw_turn(u32 track,u32 encoder,i32 detents,u32 k4h
  queued+=detents;return true;
 }
 extern "C" bool sdk_morph_hud_suppress_stock_turn(u32 track) {
- return track<8u && sdk_morph_hud_frame_authorized(track)!=0u;
+ return track<8u && (sdk_morph_hud_frame_authorized(track) || hud_hold_owns_handoff(track));
 }
 inline HudTurnInput take_hud_turn_input() {
  const HudTurnInput result=hud_turn_input;hud_turn_input=HudTurnInput{};return result;
@@ -198,7 +218,7 @@ inline HudTurnInput take_hud_turn_input() {
 void hud_physical_observe(bool visible,u32 track);
 
 inline void hud_latch_reset() {
- hud_latch=HudLatch{};hud_delay.reset();menu_delay.reset();
+ hud_latch=HudLatch{};hud_scene_latch_pending=false;hud_hold=HudHold{};
  hud_frame_authorized_track=0xffffffffu;
 }
 // Called by SDK only *after* compositor ScreenOrder has selected the registered
@@ -208,7 +228,10 @@ extern "C" void sdk_morph_hud_compositor_witness(u32 page,u32 track) {
      sdk_morph_view_context_ok() && sdk_morph_gui_ready() &&
      sdk_morph_gui_track()==track && !sdk_morph_other_track_held(track) &&
      hud_gesture_allowed())?track:0xffffffffu;
- hud_physical_observe(hud_frame_authorized_track==track && track<8u,track);
+ const bool editable=track<8u && hud_frame_authorized_track==track;
+ hud_hold.presented=page==219u && (hud_hold.retaining || (editable && hud_hold.seen_unshifted));
+ if(!hud_hold.presented)hud_hold.retaining=false;
+ hud_physical_observe(editable,track);
 }
 
 // The external HUD renderer reads an atomic-by-copy track snapshot. It can
@@ -227,6 +250,11 @@ extern "C" bool sdk_morph_hud_snapshot_read(u32 track,hud::Snapshot* out) {
  morph_m1::clear(value.m1);
  if(value.module==0u)(void)sdk_morph_hud_m1_map(track,&value.m1);
  value.shifted=(sdk_morph_gui_shift_held() && hud_gesture_allowed())?1u:0u;
+ if(!value.shifted && (value.module==0 || value.module==2)){
+  const u32 group=value.module==0?song::synth:song::filter;
+  if(!(song_state.allowed[0][track]&group))value.captured_a=0;
+  if(!(song_state.allowed[1][track]&group))value.captured_b=0;
+ }
  value.bank_focus=hud_bank_focus;
  value.mode=s.mode;
  value.travel=s.travel;value.audible=perf.audible;value.grid=grid_word();
@@ -262,9 +290,7 @@ static opxy::morphport::ShiftSchema restored_schema[8]={};
 static u32 restored_patterns[10]={};
 static bool restored_pending=false;
 static u32 restored_phrases=0u;
-inline bool restore_context_matches() {
- opxy::morphport::ShiftSchema schemas[8]={};u32 patterns[10]={};
- if(!sdk_morph_persist_identity(schemas,patterns))return false;
+inline bool restore_context_matches(const opxy::morphport::ShiftSchema* schemas,const u32* patterns) {
  for(u32 i=0;i<10u;++i)if(patterns[i]!=restored_patterns[i])return false;
  for(u32 t=0;t<8u;++t){
   const opxy::morphport::ShiftSchema& a=schemas[t];
@@ -346,7 +372,7 @@ void hud_physical_observe(bool visible,u32 track) {
   hud_physical.raw_previous=raw;
   return;
  }
- const bool shift_allowed=hud_physical.track_before_shift!=0u &&
+ const bool shift_allowed=(hud_physical.track_before_shift || (track_held && hud_hold.track_first_shift)) &&
        (track_held || hud_latch.enabled);
  hud_physical.chord.observe(shift_allowed,true,ends);
  const u32 endpoint=hud_physical.chord.take(shift_allowed);
@@ -374,7 +400,7 @@ void hud_physical_observe(bool visible,u32 track) {
 extern "C" bool sdk_morph_hud_physical_press(u32 encoder) {
  if(encoder>=4u)return false;
  const u32 track=sdk_morph_gui_track();
- if(track>=8u || !sdk_morph_hud_frame_authorized(track))return false;
+ if(track>=8u || !sdk_morph_hud_frame_authorized(track))return hud_hold_owns_handoff(track);
  const bool shift=sdk_morph_gui_shift_held()!=0u;
  if(encoder>=2u && hud_physical.chord.swallow_late_click(encoder,shift))
    return true; // no delayed SHIFT K3/K4 SET S or BYPASS
@@ -399,31 +425,50 @@ extern "C" bool sdk_morph_hud_physical_press(u32 encoder) {
  return false; // unshifted K1 retains stock bank/navigation behavior
 }
 
-// The compositor independently verifies actual Morph ownership before using this.
+// A control touched between the two scene frames must not edit the stock
+// instrument underneath. Discard it until the compositor witnesses the new HUD.
+static bool hud_hold_owns_handoff(u32 track) {
+ return hud_hold.presented && sdk_morph_gui_track()==track && hud_hold.still_down(track) &&
+        sdk_morph_hud_same_project_view(transport_playing);
+}
+extern "C" bool sdk_morph_hud_retain_frame(u32 track) {
+ return hud_hold.retaining && hud_hold_owns_handoff(track);
+}
 bool hud_hide_menu() {
  const u32 track=sdk_morph_gui_track();
- return track<8u && hud_source && menu_delay.ready(track) &&
+ return track<8u && hud_source && hud_hold.menu.ready(track) &&
   sdk_morph_track_held(track) && !sdk_morph_other_track_held(track) &&
-  sdk_morph_gui_ready() && hud_gesture_allowed() && sdk_morph_view_context_ok();
+  sdk_morph_gui_ready() && (hud_hold.retaining || (hud_gesture_allowed() && sdk_morph_view_context_ok()));
 }
 // READ-ONLY screen substitution. Does not call hud_event_offer and never
 // changes the closed input-authorization witness. Only the compositor can
 // choose a page after verifying it is installed in the registered page table.
 opxy::u32 hud_readonly_screen_route(opxy::u32 selected_page) {
  const u32 track=sdk_morph_gui_track();
- if(track>=8u || !hud_source || !sdk_morph_view_context_ok() ||
-    !sdk_morph_gui_ready() || sdk_morph_other_track_held(track)) {
-    hud_latch_reset();hud_track_seen_unshifted=hud_track_first_shift=0u;return 0u;
+ if(track>=8u || !hud_source || sdk_morph_other_track_held(track)) {
+    hud_latch_reset();return 0u;
  }
  const bool shift=sdk_morph_gui_shift_held()!=0u;
  const bool held=sdk_morph_track_held(track)!=0u;
  const u32 tempo=sdk_morph_gui_key_down(1u)!=0u;
  const u32 instrument=sdk_morph_gui_key_down(2u)!=0u;
+ hud_hold.retaining=false;
+ if(!sdk_morph_gui_ready() || !sdk_morph_view_context_ok()) {
+    // Stock may paint before control sees the new scene. Keep the existing
+    // pixels for an already visible hold, with all input closed.
+    hud_frame_authorized_track=0xffffffffu;
+    if(!hud_hold.still_down(track) || !selected_page || selected_page==219u)
+       hud_hold=HudHold{};
+    else if(hud_hold.presented && hud_hold.delay.ready(track))
+       hud_hold.retaining=sdk_morph_hud_same_project_view(transport_playing);
+    if(sdk_morph_gui_module()>=3u || instrument || (shift && tempo && !hud_latch.last_tempo))hud_latch.enabled=0u;
+    hud_latch.last_tempo=tempo;
+    return hud_hold.retaining?219u:0u;
+ }
  if(!hud_latch.primed || hud_latch.track!=track) {
     // V1 latch follows track selection; queued motion and chord history do not.
     hud_frame_authorized_track=0xffffffffu;hud_turn_input=HudTurnInput{};hud_bank_focus=0u;
-    hud_track_seen_unshifted=hud_track_first_shift=0u;
-    hud_delay.reset();hud_latch.primed=1u;hud_latch.track=track;
+    hud_hold=HudHold{};hud_latch.primed=1u;hud_latch.track=track;
  }
  if(instrument && !hud_latch.last_instrument)hud_latch.enabled=0u;
  // V1's global SHIFT+TEMPO latch does not require a held track or an old frame grant.
@@ -431,16 +476,33 @@ opxy::u32 hud_readonly_screen_route(opxy::u32 selected_page) {
     hud_latch.enabled^=1u;hud_turn_input=HudTurnInput{};sdk_morph_gui_turns_reset();
  }
  hud_latch.last_tempo=tempo;hud_latch.last_instrument=instrument;
- if(!held)hud_track_seen_unshifted=hud_track_first_shift=0u;
- else if(!shift){hud_track_seen_unshifted=1u;hud_track_first_shift=0u;}
- else if(hud_track_seen_unshifted)hud_track_first_shift=1u;
+ if(!held)hud_hold=HudHold{};
+ else if(!shift){hud_hold.seen_unshifted=1u;hud_hold.track_first_shift=0u;}
+ else if(hud_hold.seen_unshifted)hud_hold.track_first_shift=1u;
  // SHIFT-first track gestures remain stock-owned even while latch is enabled.
  if(selected_page==0u || selected_page==219u || instrument ||
-    !hud_gesture_allowed()){hud_delay.reset();return 0u;}
- if(!hud_latch.enabled && !hud_delay.ready(track))return 0u;
+    !hud_gesture_allowed()){hud_hold.delay.reset();return 0u;}
+ if(!hud_latch.enabled && !hud_hold.delay.ready(track))return 0u;
  return 219u;
 }
+// A deferred capture has no editable HUD. Observe releases even on paint
+// ticks between controller callbacks, so a re-press starts its own gesture.
+static u32 hud_wait_for_capture(u32 selected_page) {
+ if(!selected_page || selected_page==219u || !hud_hold.still_down(sdk_morph_gui_track()))
+    hud_hold=HudHold{};
+ return 0u;
+}
+static void reset_hud_session(){
+ sdk_morph_gui_turns_reset();sdk_morph_grid_key=0;
+ hud_source=0;sdk_morph_hud_substitute=0;sdk_morph_hud_frame_witness=0;sdk_morph_hud_hide_menu=0;
+ (void)take_hud_event();hud_latch_reset();
+ hud_physical=HudPhysical{};hud_turn_input=HudTurnInput{};hud_bank_focus=0u;hud_remainder=0;
+ sdk_morph_hud_press_route=0;sdk_morph_hud_turn_suppress=0;sdk_morph_hud_raw_turn_route=0;
+ sdk_morph_session_context_end();sdk_morph_setbase_context_end();
+}
 void control_reset(ControlState& s) {
+ song_state.owner=0;song_state.waiting=song_state.returning=song_state.typed_save=false;
+ sdk_morph_song_forget();
  s.transaction_travel=0;
  s.phrase_map=s.transaction_phrases=restored_phrases=0u;
  s.transaction_weights=phrases::Weights{};
@@ -451,20 +513,7 @@ void control_reset(ControlState& s) {
  hud_gain_level=hud_default;hud_remainder=0;
  aux_page=1u;route_bank=0u;lfo_was_active=false;pad_enabled=false;pad_sensitivity=0;pad_curve=1u;pad_input.reset();sdk_morph_pad_request(false);s.active_tracks=255u;
  scramble_pending=0u;startup_captured=false;restored_pending=false;recorded_reference=false;transport_playing=false;movement_lane.reset();
- sdk_morph_gui_turns_reset();
-
- hud_source=0; // no stale display state across machine/project changes
- sdk_morph_hud_substitute=0; // no stale screen routing across resets
- sdk_morph_hud_frame_witness=0; // no stale compositor callbacks across resets
- sdk_morph_hud_hide_menu=0;menu_delay.reset();
- (void)take_hud_event(); // stale gestures never survive context resets
- hud_track_seen_unshifted=hud_track_first_shift=0u;
- hud_latch_reset(); // reset both latch and stale visible authorization
- hud_physical=HudPhysical{};hud_turn_input=HudTurnInput{};hud_bank_focus=0u;
- sdk_morph_hud_press_route=0;
- sdk_morph_hud_turn_suppress=0; sdk_morph_hud_raw_turn_route=0;
- sdk_morph_session_context_end();
- sdk_morph_setbase_context_end();
+ reset_hud_session();
  for(u32 side=0;side<2u;++side)for(u32 t=0;t<kTracks;++t)
   for(u32 i=0;i<kParams;++i)s.scene[side][t][i]=0;
  for(u32 t=0;t<kTracks;++t)for(u32 i=0;i<kParams;++i){
@@ -499,7 +548,7 @@ inline bool follow_bypass_start(ControlState& s,u32 elapsed_us) {
  follow_elapsed+=add;
  if(follow_elapsed<period)return true;
  follow_elapsed=0u;
- if(!sdk_morph_stored_batch_read(follow_track,slots,kParams,follow_pending[follow_track])) {
+ if(!sdk_morph_song_dry_read(follow_track,slots,kParams,follow_pending[follow_track])) {
   reset_follow();return false;
  }
  if(++follow_track<kTracks)return true;
@@ -510,18 +559,39 @@ inline bool follow_bypass_start(ControlState& s,u32 elapsed_us) {
  s.base_ready=1u;s.origin_ready=0u;follow_track=0u;
  return true;
 }
+static __attribute__((noinline)) void schedule(ControlState& s,bool bypass,bool cut_return=false);
 inline bool capture_startup(ControlState& s) {
  if(startup_captured)return true;
  if(!context(s))return false;
+ const u32 owner=sdk_morph_song_owner();
+ u32 filters[8],patterns[10];opxy::morphport::ShiftSchema schemas[8];
+ if(!owner || !sdk_morph_song_bind(filters) || !sdk_morph_persist_identity(schemas,patterns))return false;
+ for(u32 t=0;t<8;++t){song_state.current[t].shift=schemas[t];song_state.current[t].effect=filters[t];}
+ if(song_state.waiting){
+  if(owner!=song_state.owner){control_reset(s);return false;}
+  for(u32 t=0;t<8;++t)if(!sdk_morph_song_dry_read(t,slots,kParams,candidate[t]))return false;
+  if(!sdk_morph_session_context_ok())return false;
+  for(u32 t=0;t<8;++t)for(u32 i=0;i<kParams;++i)s.base[t][i]=candidate[t][i];
+  song_state.refresh();song_state.waiting=false;startup_captured=true;s.base_ready=1u;s.fault=0;
+  if(song_state.returning)schedule(s,true,true);
+  else if(s.mode)schedule(s,false);
+  song_state.returning=false;
+  return true;
+ }
+ song_state.owner=owner;
+ if(!restored_pending || !song_state.typed_save)
+  for(u32 k=0;k<song::banks;++k)song_state.capture_bank(k);
+ else song_state.refresh();
  if(restored_pending) {
   restored_pending=false;
-  if(restore_context_matches()) {
+  if(restore_context_matches(schemas,patterns)) {
    s.phrase_map=restored_phrases;
    restored_phrases=0u;
    startup_captured=true;s.mode=0u;s.travel=0;s.phase=idle;s.fault=0u;
    return true;
   }
   recorded_reference=false;perf.settings.reset();
+  for(u32 k=0;k<song::banks;++k)song_state.capture_bank(k);
   perf.track_only=perf.creative=false;perf.slot=perf.row=perf.col=0;
   restored_phrases=0u;
  }
@@ -538,16 +608,34 @@ const u32 kLegacySavedBytes=5684u;
 const u32 kPhraseOffset=kLegacySavedBytes-4u;
 const u32 kVersion8Bytes=kLegacySavedBytes+4u;
 const u32 kSavedBytes=kVersion8Bytes+8u;
-const u32 kSavedVersion=9u;
+const u32 kModelBytes=25u,kMaxSavedBytes=kSavedBytes+song::banks*8u*kModelBytes;
+const u32 kSavedVersion=10u;
 inline void put32(opxy::u8* out,u32 value){for(u32 j=0;j<4u;++j)out[j]=static_cast<opxy::u8>(value>>(j*8u));}
 inline u32 get32(const opxy::u8* in){u32 value=0;for(u32 j=0;j<4u;++j)value|=static_cast<u32>(in[j])<<(j*8u);return value;}
 inline u32 saved_checksum(const opxy::u8* data,u32 count){u32 h=2166136261u;for(u32 i=0;i<count;++i)h=(h^data[i])*16777619u;return h;}
+static void put_model(opxy::u8* p,const song::Model& m){
+ put32(p,m.shift.engine);put32(p+4,m.effect);p[8]=m.shift.count;
+ for(u32 i=0;i<8;++i){p[9+i]=m.shift.choices[i];p[17+i]=m.shift.defaults[i];}
+}
+static bool get_model(const opxy::u8* p,song::Model& m){
+ m.shift.engine=get32(p);m.effect=get32(p+4);m.shift.count=p[8];
+ if(m.shift.count>8)return false;
+ for(u32 i=0;i<8;++i){
+  const u32 c=p[9+i],v=p[17+i];if(c>128 || v>(c>=2?c-1:c==1?0u:100u))return false;
+  m.shift.choices[i]=c;m.shift.defaults[i]=v;
+ }
+ return true;
+}
 u32 control_save(const ControlState& s,opxy::u8* data,u32 capacity) {
- if(!data || capacity<kSavedBytes || !s.base_ready || !s.context_ready ||
+ if(!data || !startup_captured || !s.base_ready || !s.context_ready ||
     !sdk_morph_view_context_ok())return 0;
+ bool mixed=false;
+ for(u32 k=0;k<song::banks;++k)for(u32 t=0;t<8;++t)if(song_state.allowed[k][t]!=3u)mixed=true;
+ const u32 bytes=mixed?kMaxSavedBytes:kSavedBytes;
+ if(capacity<bytes)return 0;
  opxy::morphport::ShiftSchema schema[8]={};u32 patterns[10]={};
  if(!sdk_morph_persist_identity(schema,patterns))return 0;
- put32(data,0x3233524du);put32(data+4,kSavedVersion);put32(data+8,kSavedBytes);
+ put32(data,0x3233524du);put32(data+4,mixed?kSavedVersion:9u);put32(data+8,bytes);
  put32(data+12,s.captured_mask[0]);put32(data+16,s.captured_mask[1]);
  put32(data+20,s.base_ready);put32(data+24,s.origin_ready);put32(data+28,(recorded_reference?1u:0u)|(static_cast<u32>(hud_gain_level)<<1u)|(s.active_tracks<<8u)|(pad_enabled?0x10000u:0u)|(static_cast<u32>(pad_sensitivity+90)<<17u)|(pad_curve<<26u));
  u32 at=32u;
@@ -565,14 +653,17 @@ u32 control_save(const ControlState& s,opxy::u8* data,u32 capacity) {
  put32(data+at,s.phrase_map);at+=4u;
  put32(data+at,perf.settings.pack());at+=4u;
  put32(data+at,grid_word()&0x3ffu);at+=4u;
- put32(data+at,saved_checksum(data,at));return kSavedBytes;
+ if(mixed)for(u32 k=0;k<song::banks;++k)for(u32 t=0;t<8;++t){
+  put_model(data+at,song_state.source[k][t]);at+=kModelBytes;
+ }
+ put32(data+at,saved_checksum(data,at));return bytes;
 }
 void control_load(ControlState& s,const opxy::u8* data,u32 bytes) {
  control_reset(s);
- if(!data || (bytes!=kSavedBytes && bytes!=kVersion8Bytes && bytes!=kLegacySavedBytes))return;
+ if(!data || (bytes!=kMaxSavedBytes && bytes!=kSavedBytes && bytes!=kVersion8Bytes && bytes!=kLegacySavedBytes))return;
  const u32 version=get32(data+4);
  if(get32(data)!=0x3233524du || version<1u || version>kSavedVersion ||
-    bytes!=(version==9u?kSavedBytes:version==8u?kVersion8Bytes:kLegacySavedBytes) ||
+    bytes!=(version==10u?kMaxSavedBytes:version==9u?kSavedBytes:version==8u?kVersion8Bytes:kLegacySavedBytes) ||
     get32(data+8)!=bytes || get32(data+bytes-4u)!=saved_checksum(data,bytes-4u) ||
     get32(data+12)>255u || get32(data+16)>255u || get32(data+20)!=1u ||
     get32(data+24)>1u ||
@@ -583,7 +674,7 @@ void control_load(ControlState& s,const opxy::u8* data,u32 bytes) {
  if(!phrases::valid(map))return;
  grid::Settings restored=perf.settings;
  u32 selection=0;
- if(version==9u){
+ if(version>=9u){
   selection=get32(data+kPhraseOffset+8u);
   if(selection>1023u || !restored.decode(get32(data+kPhraseOffset+4u)))return;
  }
@@ -609,9 +700,12 @@ void control_load(ControlState& s,const opxy::u8* data,u32 bytes) {
   const u32 top=choices>=2u?choices-1u:choices==1u?0u:100u;
   if(choices>128u || restored_schema[t].defaults[i]>top)return;
  }
+ if(version==10u)for(u32 k=0;k<song::banks;++k)for(u32 t=0;t<8;++t)
+  if(!get_model(data+kSavedBytes-4u+(k*8u+t)*kModelBytes,song_state.source[k][t]))return;
  for(u32 bank=0;bank<5u;++bank)for(u32 t=0;t<8u;++t)for(u32 i=26u;i<34u;++i){
-  const u32 entry=i-26u,choices=restored_schema[t].choices[entry];
-  const u32 top=entry>=restored_schema[t].count || choices==1u?0u:choices>=2u?choices-1u:100u;
+  const auto& shape=version==10u && bank!=2u?song_state.source[bank<2?bank:bank-1u][t].shift:restored_schema[t];
+  const u32 entry=i-26u,choices=shape.choices[entry];
+  const u32 top=entry>=shape.count || choices==1u?0u:choices>=2u?choices-1u:100u;
   const u32 offset=240u+4u*((bank*8u+t)*34u+i);
   if(get32(data+offset)>top)return;
  }
@@ -622,9 +716,8 @@ void control_load(ControlState& s,const opxy::u8* data,u32 bytes) {
  s.captured_mask[0]=get32(data+12);s.captured_mask[1]=get32(data+16);
  s.base_ready=1u;s.origin_ready=get32(data+24);recorded_reference=(get32(data+28)&1u)!=0u;
  s.active_tracks=version==1u?255u:(flags>>8u)&255u;
- restored_phrases=map;restored_pending=true;perf.settings=restored;
- perf.slot=selection&15u;perf.row=(selection>>4)&3u;perf.col=(selection>>6)&3u;
- perf.creative=(selection&256u)!=0;perf.track_only=(selection&512u)!=0;
+ restored_phrases=map;restored_pending=true;perf.settings=restored;song_state.typed_save=version==10u;
+ restore_grid_focus(selection);
  pad_enabled=get32(data+4)>=3u && (get32(data+28)&0x10000u);
  pad_sensitivity=version>=4u?static_cast<i32>(stored_pad)-90:0;
  if(version<=6u && pad_sensitivity==101)pad_sensitivity=201; // Previous Instant position.
@@ -635,6 +728,7 @@ inline bool capture(ControlState& s,u32 side) {
  if(side>1u || !read_all(candidate))return false;
  for(u32 t=0;t<kTracks;++t)for(u32 i=0;i<kParams;++i)
   s.scene[side][t][i]=candidate[t][i];
+ song_state.capture_bank(side);
  clear_anchors();s.captured_mask[side]=0xffu;
  return true;
 }
@@ -648,6 +742,7 @@ inline bool capture_one_track(ControlState& s,u32 side,u32 track) {
   if(!sdk_morph_stored_current_read(track,slots[p],&pending[p]))return false;
  if(!sdk_morph_session_context_ok())return false;
  for(u32 p=0;p<kParams;++p)s.scene[side][track][p]=pending[p];
+ song_state.capture(side,track);
  fan_groups[track]=0;s.captured_mask[side]|=(1u<<track);
  return true;
 }
@@ -656,6 +751,7 @@ inline bool captured(const ControlState& s) {
 }
 inline bool origin_pickup(ControlState& s) {
  if(!read_all(candidate))return false;
+ song_state.capture_bank(song::origin);
  for(u32 t=0;t<kTracks;++t)for(u32 i=0;i<kParams;++i){
   s.origin[t][i]=candidate[t][i];
   if(!s.base_ready)s.base[t][i]=candidate[t][i];
@@ -677,6 +773,7 @@ inline bool set_s(ControlState& s) {
  for(u32 t=0;t<kTracks;++t)for(u32 i=0;i<kParams;++i)
   s.base[t][i]=candidate[t][i];
  s.base_ready=1u;s.origin_ready=0u;s.mode=0u;s.travel=0;reset_motion();
+ sdk_morph_song_accept_base();
  midi_input.reset();sdk_morph_midi_clear();
  s.phase=idle;s.cursor=0u;s.fault=0u;
  return true;
@@ -747,7 +844,7 @@ inline bool phrase_target_changed(const ControlState& s) {
 }
 
 // Freeze once per target. Keep setup out of the many movement call sites.
-static __attribute__((noinline)) void schedule(ControlState& s,bool bypass,bool cut_return=false) {
+static __attribute__((noinline)) void schedule(ControlState& s,bool bypass,bool cut_return) {
  if(bypass && !perf.returning){
   pad_input.reset(s.travel);movement_lane.bypass();midi_input.reset();sdk_morph_midi_clear();
   if(!cut_return && perf.settings.time && !begin_edit(s,s.active_tracks)){s.phase=failed;s.fault=1u;return;}
@@ -791,6 +888,7 @@ inline bool activate(ControlState& s) {
  if(transport_playing && recorded_reference) {
   for(u32 t=0;t<8u;++t)for(u32 i=0;i<kParams;++i)s.origin[t][i]=recorded_origin[t][i];
   s.origin_ready=1u;
+  song_state.copy_bank(song::origin,song::recorded);
  }
  if(!s.origin_ready && !origin_pickup(s))return false;
  s.mode=1u;s.fault=0u;movement_lane.activate();movement_lane.primed=false;return true;
@@ -806,12 +904,13 @@ inline void submit_tick(ControlState& s) {
   if(!sdk_morph_stored_batch_read(t,slots+p,count,actual)){s.phase=failed;s.fault=1u;return;}
   const auto phrase=phrases::get(s.transaction_phrases,t);
   for(u32 j=0;j<count;++j){
+   if(!s.target_bypass && !song_state.writable(t,p+j,s.transaction_travel))continue;
    const i32 want=desired(s,t,p+j,phrase);
    if(actual[j]!=want && !sdk_morph_stored_once_submit(t,slots[p+j],want)){
     s.phase=failed;s.fault=2u;return;
    }
-   ++s.cursor;++inspected;
   }
+  s.cursor+=count;inspected+=count;
  }
  if(s.cursor==kTracks*kParams){
   perf.submitted_position=s.transaction_travel;perf.awaiting_feedback=true;
@@ -829,9 +928,10 @@ inline void verify_tick(ControlState& s) {
   if(!sdk_morph_stored_batch_read(t,slots+p,count,current)){s.fault=3u;s.phase=failed;return;}
   const auto phrase=phrases::get(s.transaction_phrases,t);
   for(u32 j=0;j<count;++j){
+   if(!s.target_bypass && !song_state.writable(t,p+j,s.transaction_travel))continue;
    if(current[j]!=desired(s,t,p+j,phrase)){s.fault=3u;s.phase=failed;return;}
-   ++s.cursor;++checked;
   }
+  s.cursor+=count;checked+=count;
  }
  if(s.cursor==kTracks*kParams) {
   s.cursor=0u;
@@ -954,6 +1054,7 @@ inline void hud_apply_turns(ControlState& s,const HudTurnInput& input,bool muted
  for(u32 encoder=0u;encoder<4u;++encoder) {
   const i32 steps=input.steps[encoder];if(!steps)continue;
   const u32 index=input.indices[encoder];if(index>=26u)continue;
+  const u32 group=song::group(index);if(group && !(song_state.allowed[side][input.track]&group))continue;
   s.scene[side][input.track][index]=scene_adjust(s.scene[side][input.track][index],steps);
  }
  if(sounding)schedule(s,false);
@@ -972,6 +1073,8 @@ static grid::Notice memory_action(ControlState& s,u32 scope,bool save,const opxy
  if(!sdk_morph_session_context_ok())return grid::FileError;
  if(save){
   if((s.captured_mask[0]&s.captured_mask[1]&scope)!=scope)return grid::NoCapture;
+  for(u32 t=0;t<8;++t)if((scope&(1u<<t)) &&
+      (song_state.allowed[0][t]!=3u || song_state.allowed[1][t]!=3u))return grid::NoCapture;
   const u32 dest=any?(last^1u):0u;
   const opxy::u8* previous=any?preset_data[last]:0;
   opxy::u8* buffer=preset_data[dest];
@@ -995,6 +1098,13 @@ static grid::Notice memory_action(ControlState& s,u32 scope,bool save,const opxy
  const bool sounding=s.mode && (present&s.active_tracks);
  if(sounding && perf.settings.time && !begin_edit(s,present))return grid::FileError;
  const u32 partial=morph_presets::merge(src,s.scene,s.captured_mask,schema,present);
+ for(u32 t=0;t<8;++t)if(present&(1u<<t)){
+  const bool full=morph_presets::same(morph_presets::schema(src,t),schema[t]);
+  for(u32 k=0;k<2;++k){
+   if(full)song_state.capture(k,t);
+   else{song_state.source[k][t].effect=song_state.current[t].effect;song_state.allowed[k][t]|=song::filter;}
+  }
+ }
  clear_anchors();
  if(sounding)schedule(s,false);
  return partial || present!=scope?grid::Partial:grid::Loaded;
@@ -1009,6 +1119,9 @@ static grid::Notice creative_action(ControlState& s,u32 scope,const opxy::morphp
   const u32 primary=sdk_morph_grid_slots(t,discrete[t]);
   for(u32 i=0;i<kParams;++i){
    if(!grid::includes(perf.row,i) || (i<8 && !(primary&(1u<<i))))continue;
+   const u32 typed=song::group(i);
+   if(typed && (!(song_state.allowed[0][t]&song_state.allowed[1][t]&typed) ||
+      (fn==grid::Fan && s.mode && !(song_state.allowed[song::origin][t]&typed))))continue;
    u32 top=grid::maximum;
    if(i>=26){
     const u32 n=i-26,c=schemas[t].choices[n];
@@ -1074,17 +1187,9 @@ static void service_glide(ControlState& s,const ctrl::Input& in){
 }
 void control(ControlState& s,const ctrl::Input& in,ctrl::Overlay& out) {
  const u32 delay_track=sdk_morph_gui_track();
- const bool delay_eligible=delay_track<8u && sdk_morph_gui_ready() &&
-   !in.muted && sdk_morph_view_context_ok() && !sdk_morph_other_track_held(delay_track) &&
-   sdk_morph_track_held(delay_track) &&
-   (!sdk_morph_gui_shift_held() || hud_track_seen_unshifted || hud_track_first_shift) &&
-   !sdk_morph_gui_key_down(2u);
- hud_delay.observe(delay_track,delay_eligible,in.elapsed_us);
- menu_delay.observe(delay_track,delay_eligible,in.elapsed_us);
  perf.bypass_tap_us-=grid::minval(perf.bypass_tap_us,in.elapsed_us);
 
  if(!perf.seed)perf.elapsed_to_random+=in.elapsed_us;
- transport_playing=in.transport.playing;
  u32 clicks=0; i32 turns[4]={0,0,0,0};
  i32 phrase_turns[4]={};
  sdk_morph_aux_layer_take(in.track,&clicks,turns,(aux_page==2u || aux_page==3u)?phrase_turns:nullptr);
@@ -1097,15 +1202,46 @@ void control(ControlState& s,const ctrl::Input& in,ctrl::Overlay& out) {
  if(perf.remaining){
   perf.remaining-=grid::minval(perf.remaining,in.elapsed_us);if(!perf.remaining)perf.notice=grid::Ready;
  }
+ // Invalidate all old input and write permissions before opening another
+ // stock scene. Only the continuous owner in this project keeps a performance.
+ if(song_state.waiting && sdk_morph_song_owner()!=song_state.owner)control_reset(s);
+ if(s.context_ready && !sdk_morph_session_context_ok()) {
+  const bool latched=hud_latch.enabled || hud_scene_latch_pending;
+  const bool held=hud_hold.still_down(delay_track);
+  const bool resume=hud_scene_latch_pending || hud_hold.waiting ||
+      ((latched || held) && sdk_morph_hud_remember_scene_latch(in.transport.playing));
+  HudHold hold=hud_hold;
+  if(held && !hold.waiting){
+   hold.grid_focus=grid_word();hold.filter_bank=hud_bank_focus!=0u;hold.edit_b=s.edit_side!=0u;
+  }
+  const u32 last_tempo=hud_latch.last_tempo;
+  if(song_state.owner && (startup_captured || song_state.waiting) && sdk_morph_song_owner()==song_state.owner){
+   song_state.waiting=true;song_state.returning|=perf.returning;
+   if(song_state.returning){s.mode=0;s.travel=0;reset_motion();}
+   s.context_ready=s.base_ready=0u;s.phase=idle;s.cursor=0u;s.target_bypass=0;
+   startup_captured=false;scramble_pending=0;reset_follow();
+   perf.chord.reset();perf.pending=grid::None;perf.bypass_tap_us=0;perf.awaiting_feedback=false;
+   pad_input.reset(s.travel);midi_input.reset();lfo_was_active=false;
+   sdk_morph_midi_clear();(void)sdk_morph_stored_once_take_feedback();reset_hud_session();
+  }else control_reset(s);
+  s.fault=4u;
+  hud_scene_latch_pending=resume && latched;hud_latch.last_tempo=last_tempo;
+  if(resume && held){
+   hud_hold=hold;hud_hold.waiting=true;hud_hold.retaining=false;
+   hud_latch.primed=1u;hud_latch.track=delay_track;
+  }
+  clicks=0u;for(u32 k=0;k<4u;++k)turns[k]=phrase_turns[k]=0;
+ }
+ transport_playing=in.transport.playing;
+ // A rebind above has drained all gestures from the outgoing scene.
  const grid::KeyAction grid_event=perf.pending;perf.pending=grid::None;
  bool hud_pair=false;
  const hud::Event pending_hud=take_hud_event(&hud_pair);
  const HudTurnInput turns_hud=take_hud_turn_input();
- // Context is retained across GUI ticks. Never transplant A/B/S into a
- // different stock project, scene or instrument block generation.
- if(s.context_ready && !sdk_morph_session_context_ok()) {
-  control_reset(s);s.fault=4u;
-  clicks=0u;for(u32 k=0;k<4u;++k)turns[k]=phrase_turns[k]=0;
+ // A fresh AUX bypass press can cancel a suspended LIVE performance while a
+ // muted or unreadable incoming scene still has no safe write destination.
+ if(song_state.waiting && s.mode && aux_page==1u && (clicks&8u)){
+  song_state.returning=true;s.mode=0;s.travel=0;reset_motion();clicks&=~8u;
  }
  // Runs independently of AUX selection; retry until a complete valid read.
  const bool was_captured=startup_captured;
@@ -1113,11 +1249,9 @@ void control(ControlState& s,const ctrl::Input& in,ctrl::Overlay& out) {
   clicks=0u;for(u32 k=0;k<4u;++k)turns[k]=phrase_turns[k]=0;
  }
  if(!was_captured && startup_captured){
-  opxy::morphport::ShiftSchema schemas[8]={};u32 identity[10]={};
-  const bool have=sdk_morph_persist_identity(schemas,identity);
   for(u32 t=0;t<8;++t){
    (void)sdk_morph_grid_slots(t,discrete[t]);
-   for(u32 i=0;i<8;++i)shift_choices[t][i]=have?schemas[t].choices[i]:0;
+   for(u32 i=0;i<8;++i)shift_choices[t][i]=song_state.current[t].shift.choices[i];
   }
  }
  if(in.muted){pad_input.reset(s.travel);u32 discarded=0u;(void)sdk_morph_midi_take(&discarded);midi_input.ready=false;}
@@ -1193,7 +1327,7 @@ void control(ControlState& s,const ctrl::Input& in,ctrl::Overlay& out) {
   }
   clicks=0u;for(u32 k=0;k<4u;++k)turns[k]=0;
  }
- sdk_morph_pad_request(pad_enabled && s.context_ready && !scrambled);
+ sdk_morph_pad_request(pad_enabled && startup_captured && s.context_ready && !scrambled);
  if(aux_page==2u) {
   const u32 before=s.active_tracks;
   if(clicks){route_bank^=1u;for(u32 k=0;k<4u;++k)turns[k]=phrase_turns[k]=0;}
@@ -1219,7 +1353,7 @@ void control(ControlState& s,const ctrl::Input& in,ctrl::Overlay& out) {
   // V1 parity: BYPASS requested while muted is queued, never written while muted.
   (void)bypass_press(s,11u,true,aux_bypass_pair);
  }
- if(!in.muted && s.context_ready && !scrambled && start_follow_ok) {
+ if(!in.muted && startup_captured && s.context_ready && !scrambled && start_follow_ok) {
   // Captures before active movement; no partial overwrite.
   if(s.phase==idle && (clicks&3u)) {
    if((clicks&1u) && !capture(s,0u))s.fault=7u;
@@ -1238,6 +1372,7 @@ void control(ControlState& s,const ctrl::Input& in,ctrl::Overlay& out) {
      const bool submitted=sdk_morph_movement_record(automation::encode(s.travel));
      if(submitted && !recorded_reference && sdk_morph_movement_has_locks()) {
       for(u32 t=0;t<8u;++t)for(u32 i=0;i<kParams;++i)recorded_origin[t][i]=s.origin[t][i];
+      song_state.copy_bank(song::recorded,song::origin);
       recorded_reference=true;
      }
      schedule_encoder(s);
@@ -1281,6 +1416,7 @@ void control(ControlState& s,const ctrl::Input& in,ctrl::Overlay& out) {
      movement_lane.observe(in.values[11u][3u],in.transport.playing,in.muted!=0u,playback_travel)) {
    if(recorded_reference){
     for(u32 t=0;t<8u;++t)for(u32 i=0;i<kParams;++i)s.origin[t][i]=recorded_origin[t][i];
+    song_state.copy_bank(song::origin,song::recorded);
     s.origin_ready=1u;
    }
    s.travel=playback_travel;request_motion(s);
@@ -1312,8 +1448,35 @@ void control(ControlState& s,const ctrl::Input& in,ctrl::Overlay& out) {
  // Snapshot is available only in a live unique-Morph session. Read-only
  // publication cannot unlock the separate compositor authorization path.
  sdk_morph_scramble_done=hud_scramble_done;
- hud_source=(s.context_ready && sdk_morph_session_context_ok())?&s:0;
- sdk_morph_hud_substitute=hud_source?hud_readonly_screen_route:0;
+ hud_source=(startup_captured && s.context_ready && sdk_morph_session_context_ok())?&s:0;
+ if(hud_hold.waiting && !hud_hold.still_down(delay_track))hud_hold=HudHold{};
+ if(hud_scene_latch_pending || hud_hold.waiting) {
+  const u32 tempo=sdk_morph_gui_key_down(1u)!=0u;
+  if(delay_track>=8u || sdk_morph_gui_module()>=3u || sdk_morph_other_track_held(delay_track) ||
+     sdk_morph_gui_key_down(2u) || (tempo && !hud_latch.last_tempo && sdk_morph_gui_shift_held())) {
+   hud_latch_reset();
+  } else if(hud_source && sdk_morph_gui_ready()) {
+   const bool same=sdk_morph_hud_take_scene_latch();
+   hud_latch.enabled=same && hud_scene_latch_pending;
+   if(!same)hud_hold=HudHold{};
+   else if(hud_hold.waiting){
+    restore_grid_focus(hud_hold.grid_focus);hud_bank_focus=hud_hold.filter_bank;s.edit_side=hud_hold.edit_b;
+   }
+   hud_scene_latch_pending=hud_hold.waiting=false;
+  } else {hud_source=0;hud_hold.presented=false;}
+  hud_latch.last_tempo=tempo;
+ }
+ // Advance once per control tick against the incoming session. Delayed
+ // capture freezes earned time only while the same physical hold continues.
+ if(!hud_hold.waiting){
+  const bool eligible=hud_source && !in.muted && delay_track<8u && sdk_morph_gui_ready() &&
+    sdk_morph_track_held(delay_track) && !sdk_morph_other_track_held(delay_track) &&
+    (!sdk_morph_gui_shift_held() || hud_hold.seen_unshifted) && !sdk_morph_gui_key_down(2u);
+  hud_hold.delay.observe(delay_track,eligible,in.elapsed_us);
+  hud_hold.menu.observe(delay_track,eligible,in.elapsed_us);
+  if(!eligible)hud_hold=HudHold{};
+ }
+ sdk_morph_hud_substitute=hud_source?hud_readonly_screen_route:(hud_hold.waiting?hud_wait_for_capture:0);
  sdk_morph_hud_frame_witness=hud_source?sdk_morph_hud_compositor_witness:0;
  sdk_morph_grid_key=hud_source?grid_key:0;
  sdk_morph_hud_hide_menu=hud_source?hud_hide_menu:0;
@@ -1327,6 +1490,6 @@ static bool hud_gesture_allowed() {
  const opxy::u32 track=sdk_morph_gui_track();
  if(track>=8u)return false;
  const bool held=sdk_morph_track_held(track)!=0u;
- return held ? (!sdk_morph_gui_shift_held() || morphcapture::hud_track_first_shift!=0u)
+ return held ? (!sdk_morph_gui_shift_held() || morphcapture::hud_hold.track_first_shift!=0u)
              : morphcapture::hud_latch.enabled!=0u;
 }

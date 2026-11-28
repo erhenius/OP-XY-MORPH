@@ -1,4 +1,4 @@
-# Morph quick reference — 1.4.0-dev-gui2d25
+# Morph quick reference — 1.4.0-dev-gui2d28
 
 ## AUX M1
 
@@ -11,7 +11,11 @@
 | K4 double-click | Force BYPASS and return routed tracks to S immediately |
 | K4 turn | Sweep A ↔ B |
 
-The main square travels from A to B. BYPASS uses red striping and a grey square, without a BYPASS label. The outer capsule appears only at the exact midpoint. Icons flash twice after a press. S follows instrument settings only in BYPASS; LIVE freezes S except for explicit SET S.
+The main square travels from A to B. Red striping and a grey square indicate BYPASS. The outer capsule appears only at the exact midpoint. Icons flash twice after a press. In BYPASS, S follows the stored instrument settings. Press K3 to set S yourself.
+
+## Stock song scenes
+
+Keep Morph LIVE to carry A, B and the current sweep through a song scene change. S takes the incoming pattern’s own values. BYPASS brings those values back. Shared patterns keep one return sound. A different synth or filter keeps its own model-specific controls until a compatible capture is available. Stock parameter locks still play.
 
 ## AUX M2
 
@@ -63,11 +67,13 @@ The rows are **All**, **Synth**, **Filter**, and **Envelopes**. Synth includes s
 
 The cursor stays steady as you browse. Recall and Apply blink briefly. A verified save gives one longer pulse. A Track save updates that track in the selected slot and preserves the others. A new slot may contain just one track. Partial recalls keep missing tracks and incompatible instrument-specific fields. The slot contains A/B. S is a separate return snapshot.
 
+Portable slots require both endpoints to match each selected track’s current synth and filter. Use a project save to retain endpoints from different models. Reopen a project saved that way with gui2d28 or later.
+
 The red LIVE marker follows the requested sweep position. The grey marker follows accepted controller writes and merges at the destination. The transition follows the project tempo over full A-to-B travel. At 120 BPM, 4, 8 and 16 bars take 8, 16 and 32 seconds respectively. Rapid gestures retarget the same movement. A fixed sweep position can still fade to changed scene values.
 
 ## Instrument HUD
 
-Existing hold/latch, bank selection and edit gestures are unchanged. Red values/curves identify the edited scene; a white title background identifies the selected bank. Filled circle = A, outlined circle = B, the S row shows the return snapshot. The grey trailing square in the sweep shows applied travel. HUD numbers show 0–99; underlying values retain full precision.
+During song playback, keep the numbered track held across scene changes. Add SHIFT after the track to keep the shifted HUD open. Releasing the track closes a momentary HUD. Hold SHIFT and press TEMPO to latch the HUD across scene changes while Morph owns AUX 4. Press INSTRUMENT to unlatch. Red values/curves identify the edited scene; a white title background identifies the selected bank. Filled circle = A, outlined circle = B, the S row shows the return snapshot. The grey trailing square in the sweep shows applied travel. HUD numbers show 0–99; underlying values retain full precision.
 
 M1 keeps rows. M2 shows Amp/Filter A above Amp/Filter B. M3 shows the current filter type with A/B control-position graphics. M2 and M3 with SHIFT show stock icons and current/A/B columns; unsupported scene fields show dashes. The right sweep is vertical, with A at the top.
 

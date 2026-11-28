@@ -2,5 +2,5 @@
   "schema": 1,
   "sdk": "1.17",
   "kind": "synth",
-  "description": "Morph 1.4.0-dev-gui2d25: performance grids, scoped A/B memories and tempo-linked transitions"
+  "description": "Morph 1.4.0-dev-gui2d28: keep A/B and LIVE through stock song scenes"
 }
