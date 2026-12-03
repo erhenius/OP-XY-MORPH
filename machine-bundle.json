@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "name": "Morph-gui2d28",
+  "name": "Morph-gui2d28-v12",
   "id": "morphcapture",
   "mode": "combined",
-  "sdkCommit": "ca122f4062f08f13a3023904620a4c35ff9b4a45",
+  "sdkCommit": "46fd94db1631ba9c146a854d2277399ea5885689",
   "machine": "machine/morphcapture",
   "layout": {
     "engine": 57,
@@ -16,39 +16,6 @@
     "hook:physical-midi",
     "hook:morph-grid-keys"
   ],
-  "patches": [
-    {
-      "path": "integration/morph-trine-sdk.patch",
-      "sha256": "ebfb176d7e8acea7706e5c8cc78e511d590dac8b0040ff7906ffe695de0907c0"
-    },
-    {
-      "path": "integration/morph-held-phrase-sdk.patch",
-      "sha256": "b0ffe344c2620f1a8f402e9f2adfa5e240f3605f58a6b930123e685fb43c8110"
-    },
-    {
-      "path": "integration/target-runtime.patch",
-      "sha256": "602f048bc12f9ed026dbc94294455381a68b0ab0ed096d6a226bab9ff99de536"
-    },
-    {
-      "path": "integration/morph-performance-grid.patch",
-      "sha256": "c84cf7abc654138bbe2c26e51ca1211e97d60089aa33869b83a805fb89b64656"
-    },
-    {
-      "path": "integration/morph-bypass-input.patch",
-      "sha256": "cc77d3f8335b5ab7dcf93ee399899b6eb144239d4e32706ecb23355fe5e1685f"
-    },
-    {
-      "path": "integration/morph-hud-scene-latch.patch",
-      "sha256": "99fd37dc6fe2685f9b2b21a01c2d7bf639bd84b1d0980a8e6af278f4cee58640"
-    },
-    {
-      "path": "integration/morph-hud-held-scene.patch",
-      "sha256": "084be636701979a21d7ee74fa147ea392d466631798fd93402dc08ed8967eb02"
-    },
-    {
-      "path": "integration/morph-song-scenes.patch",
-      "sha256": "7cc3767306b26b416108b5c826d0d456fb8c1e65e3cfb1fa342ac59cb1bd4137"
-    }
-  ],
+  "patches": [],
   "repository": "https://github.com/erhenius/OP-XY-MORPH"
 }
