@@ -1,5 +1,33 @@
 # Validation and accepted state
 
+## HUD requirements for the Open-XY catalog port
+
+The gui2d28 song-scene fixture runs the shipping controller beside the GUI compositor generated from its eight pinned SDK patches. It walks the screen slots in paint order. The compositor tells the controller which page it selected. The host supplies key states, track selection, screen registration and project data. Run it with `python3 tools/check_performance.py <pinned-sdk-checkout>`.
+
+| Case | Expected host behavior |
+| --- | --- |
+| Hold a numbered track, then optionally press Shift | The HUD opens after the hold delay. Releasing the track closes the momentary HUD. |
+| Press Shift before holding the track | The stock view keeps the gesture. |
+| Latch with Shift + Tempo | The HUD can appear without a held track and follows the incoming scene. |
+| Change scenes while holding the track | The HUD can retain its previous frame while incoming data is pending. Encoder edits resume after the new context is ready. |
+| Make the HUD screen unavailable | Stock keeps its screen and the controller declines raw encoder edits, even after an earlier accepted frame. |
+| Open the HUD over a registered instrument screen | Its replacement occupies the instrument's promoted layer below the stock indicators. Each visited slot is painted once. |
+| Keep holding past the 1.5-second menu timer | The held-track menu's paint slot is skipped. The HUD stays active and releasing the track restores normal traversal. |
+
+### What current staging provides
+
+In Open-XY `c08b4aff`, the compositor already registers machine screens, can substitute one screen slot for another and tracks screen activation. Candidate selection currently uses an internal player callback. The player also uses that call once per frame to publish Shift and refresh keyboard state. Extensions have no public registration interface for GUI overlays.
+
+A host probe against the generated staging compositor offered registered page 219 in place of stock page 1. The compositor kept page 1. With registered instrument page 88 selected, it accepted the substitute but painted it at position 88; ordinarily the instrument paints immediately after slot 0. Both differences matter for Morph.
+
+### Proposed SDK interface
+
+Give a provider a way to request **its own registered screen** on an eligible instrument frame and to receive the **actual selection for that frame and track**. The build binds the provider to its screen. Morph supplies the held/latch decision and handles scene continuity. The GUI compositor checks registration and readiness, preserves the selected instrument's layer (including the page-1 instrument case), and delivers loss of selection as well as acceptance. Keep the existing per-frame player refresh running. Define how competing requests are resolved before enabling multiple providers.
+
+The chosen frame lets Morph perform its own gesture and project checks before accepting input. A held scene transition specifically needs a visible frame with editing suspended. Hiding the held-track menu after its timer is a further, paint-only requirement. It can be reviewed separately from basic registration. The port also needs access to the machine's selected-track, page and physical key state to evaluate the shipped gestures.
+
+The checks above cover host behavior. Native build, release verification and an OP-XY run against the eventual public interface are outstanding.
+
 ## gui2d28 stock song scenes
 
 The maintainer reported a full OP-XY hardware pass for `1.4.0-dev-gui2d28` on 28 November 2026. The accepted build carries A/B and LIVE across stock song scenes, takes S from the incoming patterns, and keeps the latched, held and track-then-Shift HUD gestures available during playback.

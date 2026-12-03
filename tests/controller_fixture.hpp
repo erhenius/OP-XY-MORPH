@@ -47,12 +47,14 @@ void turn(u32 k,i32 n){assert(sdk_morph_hud_raw_turn(track,k,n,0));tick();}
 void drain(){for(u32 k=0;k<700 && (s.phase!=idle||perf.position!=s.travel||perf.fade<128);++k)tick();assert(s.phase==idle);}
 }
 extern "C" {
+#ifndef MORPH_TEST_COMPOSITOR
 decltype(sdk_morph_hud_substitute) sdk_morph_hud_substitute=nullptr;
 decltype(sdk_morph_hud_frame_witness) sdk_morph_hud_frame_witness=nullptr;
 decltype(sdk_morph_hud_hide_menu) sdk_morph_hud_hide_menu=nullptr;
+decltype(sdk_morph_hud_raw_turn_route) sdk_morph_hud_raw_turn_route=nullptr;
+#endif
 decltype(sdk_morph_hud_press_route) sdk_morph_hud_press_route=nullptr;
 decltype(sdk_morph_hud_turn_suppress) sdk_morph_hud_turn_suppress=nullptr;
-decltype(sdk_morph_hud_raw_turn_route) sdk_morph_hud_raw_turn_route=nullptr;
 decltype(sdk_morph_scramble_done) sdk_morph_scramble_done=nullptr;
 decltype(sdk_morph_grid_key) sdk_morph_grid_key=nullptr;
 bool sdk_morph_session_context_ok(){
@@ -91,6 +93,7 @@ void sdk_morph_song_forget(){mock::dry_values=nullptr;}
 bool sdk_morph_setbase_context_ok(){return mock::valid;}
 bool sdk_morph_setbase_context_begin(){return mock::valid;}
 void sdk_morph_setbase_context_end(){}
+#ifndef MORPH_TEST_COMPOSITOR
 u32 sdk_morph_gui_track(){return mock::track;}
 u32 sdk_morph_track_held(u32 t){return mock::held && t==mock::track;}
 u32 sdk_morph_gui_ready(){return mock::valid;}
@@ -102,6 +105,7 @@ u32 sdk_morph_gui_key_down(u32 key){
 }
 u32 sdk_morph_gui_encoder_down(u32){return 0;}
 void sdk_morph_gui_turns_reset(){}
+#endif
 bool sdk_morph_stored_current_read(u32 t,u32 i,i32* v){*v=mock::values[t][i];return mock::valid;}
 bool sdk_morph_stored_batch_read(u32 t,const u32* ix,u32 count,i32* v){for(u32 j=0;j<count;++j)v[j]=mock::values[t][ix[j]];return mock::valid && !mock::read_error;}
 bool sdk_morph_setbase_current_read(u32 t,u32 i,i32* v){return sdk_morph_stored_current_read(t,i,v);}

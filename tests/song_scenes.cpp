@@ -1,16 +1,46 @@
+#define MORPH_TEST_COMPOSITOR
 #include "controller_fixture.hpp"
 #include "morph_song_writes.hpp"
+#include "screen_order.hpp"
 
 using namespace mock;
 
-// Feed the page actually selected by the router back to the compositor.
-static u32 draw_hud() {
-    const u32 stock_page = 1;
-    const u32 page = sdk_morph_hud_substitute ? sdk_morph_hud_substitute(stock_page) : 0;
-    if (sdk_morph_hud_frame_witness) {
-        sdk_morph_hud_frame_witness(page ? page : stock_page, track);
+extern "C" u32 sdk_screen_next(opxy::platform::ScreenCursor*, u32) __asm__("sdk_screen_next");
+extern "C" int sdk_screen_owned(u32) __asm__("sdk_screen_owned");
+extern "C" void sdk_send_refresh() __asm__("sdk_send_refresh");
+extern "C" u32 sdk_sample_screen(u32) __asm__("sdk_sample_screen");
+constexpr u32 hud_page = 219, alternate_instrument_page = 88;
+static bool hud_ready = true;
+int sdk_screen_owned(u32 page) {
+    return (page == hud_page && hud_ready) || page == alternate_instrument_page;
+}
+void sdk_send_refresh() {}
+u32 sdk_sample_screen(u32) { return 0; }
+
+// Walk the same slot table as stock. Observe the slot used for the selected
+// page, while the real compositor delivers its decision to the controller.
+static u32 draw_hud(u32 selected = 1, bool expect_track_menu = true) {
+    opxy::platform::ScreenCursor cursor{};
+    bool visited[256] = {};
+    u32 replacement = 0, position = 0;
+    do {
+        const u32 slot = cursor.slot / 4;
+        assert(slot < 256 && !visited[slot]);
+        visited[slot] = true;
+        if (cursor.page == selected && slot == hud_page) {
+            replacement = slot;
+            if (selected == alternate_instrument_page) assert(position == 1);
+        }
+        ++position;
+        cursor.slot += 4;
+    } while (sdk_screen_next(&cursor, selected));
+    assert(cursor.page == 256);
+    for (u32 slot = 0; slot < 256; ++slot) {
+        const bool replaced = replacement && slot == selected;
+        const bool hidden_menu = slot == 74 && !expect_track_menu;
+        assert(visited[slot] == (!replaced && !hidden_menu));
     }
-    return page;
+    return replacement;
 }
 
 enum class Gesture { Hold, TrackThenShift, Latch };
@@ -33,6 +63,12 @@ static void check_hud(Gesture gesture) {
     tempo_held = false;
     draw_hud();
     assert(sdk_morph_hud_frame_authorized(track));
+    assert(draw_hud(alternate_instrument_page) == hud_page);
+    hud_ready = false;
+    assert(draw_hud() == 0 && !sdk_morph_hud_frame_authorized(track));
+    assert(!sdk_morph_hud_raw_turn(track, 3, 1, 0));
+    hud_ready = true;
+    assert(draw_hud() == hud_page && sdk_morph_hud_frame_authorized(track));
 
     ++scene_number;
     if (held) {
@@ -58,6 +94,29 @@ static void check_hud(Gesture gesture) {
     instrument_held = gesture == Gesture::Latch;
     assert(draw_hud() == 0);
     instrument_held = false;
+}
+
+static void check_track_menu() {
+    control_reset(s);
+    track = 2;
+    module = 0;
+    held = shifted = true;
+    tick();
+    assert(draw_hud() == 0);
+    tick(200000);
+    assert(draw_hud() == 0 && !sdk_morph_hud_frame_authorized(track));
+    held = shifted = false;
+    draw_hud();
+    held = true;
+    draw_hud();
+    tick();
+    tick(150000);
+    assert(draw_hud() == hud_page);
+    tick(1000000);
+    tick(350000);
+    assert(draw_hud(1, false) == hud_page && sdk_morph_hud_frame_authorized(track));
+    held = false;
+    assert(draw_hud() == 0 && !sdk_morph_hud_frame_authorized(track));
 }
 
 static void check_performance_across_scenes() {
@@ -172,6 +231,7 @@ int main() {
     for (auto gesture : {Gesture::Hold, Gesture::TrackThenShift, Gesture::Latch}) {
         check_hud(gesture);
     }
+    check_track_menu();
     check_performance_across_scenes();
     check_departing_pattern();
     std::puts("PASS song scenes, held and latched HUD, pattern returns, model changes and v10 reload");

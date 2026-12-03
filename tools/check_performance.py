@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import shutil
 import sys
 import subprocess
 import tempfile
@@ -37,9 +38,20 @@ with tempfile.TemporaryDirectory() as tmp:
     sources = sorted((root / "tests").glob("*.cpp")) + sorted((machine / "tests").glob("*.cpp"))
     for source in [*sources, machine / "test10_order.cpp"]:
         exe = work / source.stem
+        units = [source]
+        if source == root / "tests/song_scenes.cpp":
+            # Run the compositor from the exact patch stack shipped in the bundle.
+            frame = work / "compositor"
+            frame.mkdir()
+            subprocess.run([sys.executable, "-c",
+                            "from tooling.adapters import generate_screen_order; "
+                            "import sys; generate_screen_order(sys.argv[1])", str(frame)],
+                           cwd=copy, check=True)
+            shutil.copyfile(root / "tests/compositor/stock.hpp", frame / "stock.hpp")
+            units.append(frame / "screen_order.cpp")
         subprocess.run([args.cxx, "-std=c++11", "-O2", "-fsanitize=undefined",
                         "-fno-sanitize-recover=undefined", "-I", copy / "sdk/include",
                         "-I", copy / "sdk/platform/opxy-1.2.1", "-I", machine,
-                        source, "-o", exe], check=True)
+                        *units, "-o", exe], check=True)
         subprocess.run([exe], check=True)
     subprocess.run([sys.executable, machine / "tests/sensitivity_artwork.py"], check=True)
