@@ -6,12 +6,18 @@
 using namespace morphcapture;
 static i32 words[16]={};static hud::Snapshot scene={};static u32 reads=0,checks=0;
 extern "C" i32 sdk_control_display(u32 n){return n<16?words[n]:0;}
-extern "C" bool sdk_morph_hud_retain_frame(u32){return false;}
-extern "C" bool sdk_morph_hud_snapshot_read(u32,hud::Snapshot* out){++reads;*out=scene;return true;}
 void require(bool v,const char* message){++checks;if(!v){std::fprintf(stderr,"FAIL: %s\n",message);std::exit(1);}}
 int main(){
  Frame frame={};DisplayState state={};d::Input in={};in.elapsed=17;
- scene.abi=hud::kSnapshotABI;scene.captured_a=scene.captured_b=scene.start_ready=1;scene.m1.dual=1;
+ display_reset(state);
+ display(state,in,frame);
+ require(!std::strcmp(frame.texts[0].chars,"Morph unavailable"),"Preview without a controller rendered a HUD");
+ const hud::Source source={
+  [](u32,hud::Snapshot& out){++reads;out=scene;return true;},
+  [](u32){return false;}
+ };
+ hud::source=&source;
+ scene.captured_a=scene.captured_b=scene.start_ready=1;scene.m1.dual=1;
  for(u32 k=0;k<4;++k){scene.m1.primary[k]=k;scene.m1.alternate[k]=k+4;}
  const u32 types[]={9,10,11,16,17,18};
  for(u32 type=0;type<sizeof(types)/sizeof(types[0]);++type)for(u32 mask=0;mask<16;++mask)for(u32 module=0;module<3;++module)for(u32 shift=0;shift<2;++shift)for(u32 side=0;side<2;++side){

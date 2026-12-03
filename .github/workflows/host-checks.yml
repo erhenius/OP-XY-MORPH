@@ -11,7 +11,7 @@ jobs:
       - run: python3 tools/package_manager.py --check
       - uses: actions/checkout@v4
         with:
-          repository: etcetc000/open-xy
-          ref: ca122f4062f08f13a3023904620a4c35ff9b4a45
+          repository: erhenius/open-xy
+          ref: 46fd94db1631ba9c146a854d2277399ea5885689
           path: open-xy-sdk
       - run: python3 tools/check_performance.py open-xy-sdk

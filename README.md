@@ -14,7 +14,7 @@ Morph is a custom OP-XY machine that captures **A and B scenes across all eight 
 
 AUX is Morph's home for capture, routing, pad settings and transition time. Hold a selected instrument track to open its **Morph HUD**, where you can inspect and edit the captured scenes beside the sound controls.
 
-**Source version** `1.4.0-dev-gui2d28` · **Open-XY API** `1.17` · **Firmware baseline** stock OS `1.2.1` with the supplied SDK integration. The maintainer confirmed this build on OP-XY hardware.
+**Source version** `1.4.0-dev-gui2d28`, integration v12 · **Open-XY API** `1.40` · **Firmware baseline** stock OS `1.2.1`. The maintainer reported a functional pass on OP-XY with the pinned SDK.
 
 ### Playing across song scenes
 
@@ -63,7 +63,7 @@ This 12-second loop uses the gui2d16 renderer with scripted inputs and a substit
 
 Hold the selected numbered instrument track for **150 ms** to open the HUD. Keep holding it as playback changes scenes, or add **Shift after the track** to keep the shifted HUD open. Release the track to close a momentary HUD. **Shift + Tempo** latches the HUD across scene changes. Press **Instrument** to clear the latch.
 
-- **M1:** supported instrument parameters in A/S/B rows.
+- **M1:** supported instrument parameters in A/S/B rows. An unset A or B starts at S. The first knob turn edits the selected endpoint directly.
 - **M1 with Shift** opens two 4×4 grids. K1 selects memory. K2 and K3 select a creative action. K4 sweeps. Overlap K1+K2 to load or apply, or K2+K3 to save memory. Hold Track, then Shift, then tap M1 to toggle Global / Track.
 - **M2:** AMP and FILTER envelopes, with A above B. Red identifies the selected scene/envelope; the white title marks the selected bank.
 - **M3:** the current filter model and its A/B graphical controls. With Trine selected, each scene shows its sweep response, resonance and decay. Dynamic uses K1 low cut, K2 compression, K3 distortion and K4 high cut.
@@ -95,7 +95,7 @@ Press **K3** on AUX M1 to set S explicitly. In BYPASS, S follows stored instrume
 | **Recording** | While playing, hold RECORD and turn AUX M1 K4. Only this physical AUX encoder movement is recorded as Morph automation. |
 | **Erase automation** | Hold BAR, then press M2 on Morph AUX. This clears all parameter locks in that AUX pattern, retaining notes and other tracks. |
 | **A/B presets** | On the M1 Shift HUD, turn K1 to select 01–16. K1+K2 loads and K2+K3 saves the selected scope. Track saves preserve the other seven tracks in the file. Both gestures work in LIVE. |
-| **Project persistence** | Keep the `.xy` project and its `.oxy` companion together. Loading a project starts in BYPASS. gui2d28 reads companion versions 1–10. It writes v9 when the stored models match and v10 when they differ. Open mixed-model saves with gui2d28 or later. |
+| **Project persistence** | Keep the `.xy` project and its `.oxy` companion together. Loading a project starts in BYPASS. Integration v12 reads companion versions 1–11 and writes v11 when model-specific defaults need saving. Keep a project backup for use with earlier firmware. |
 
 Double-click K4 on AUX M1 or the ordinary instrument HUD to return immediately to S. In the shifted HUD, repeat the K3+K4 bypass chord. The next sweep uses your selected Transition time.
 
@@ -103,7 +103,7 @@ Manual BYPASS stays bypassed when the LFO or recorded movement continues. Exclud
 
 ## Install or update
 
-Download the [Morph build bundle](release/Morph_gui2d28_Native.zip) and choose **File → Import Machine ZIP…** in TE Builder. The bundle includes the current machine source and its Morph SDK integration. The manifest pins the compatible Open-XY revision. See [Installation](docs/INSTALLATION.md) for SDK setup and packaging instructions. The [machine-only source ZIP](release/Morph_gui2d28_Source.zip) is also available.
+Use the [v12 installation instructions](docs/INSTALLATION.md) for the exact SDK checkout and native build command. The [v12 source ZIP](release/Morph_gui2d28_v12_Source.zip) and [v12 machine bundle](release/Morph_gui2d28_v12_Native.zip) contain the machine source. The earlier API 1.17 TE Builder bundle remains available in the installation guide.
 
 ## Development
 

@@ -1,15 +1,26 @@
 # Install Morph
 
+## Integration v12
+
+The v12 build uses stock OS 1.2.1 and the Open-XY API 1.40 SDK integration. Use the same Blackfin toolchain and machine-number layout as your existing setup. The SDK and machine each have their own repository. Run these commands from the v12 Morph repository root on macOS. They create a separate SDK checkout alongside it.
+
+```sh
+git clone https://github.com/erhenius/open-xy.git ../open-xy-morph-v12
+git -C ../open-xy-morph-v12 checkout --detach 46fd94db1631ba9c146a854d2277399ea5885689
+python3.12 ../open-xy-morph-v12/sdk.py toolchain fetch
+python3.12 ../open-xy-morph-v12/sdk.py build --machine "$PWD/machine/morphcapture" --stock-os "/path/to/stock-1.2.1/os.ldr" --layout "/path/to/layout.json" --out "$HOME/Morph-v12-build" --profiling on --sweep on
+```
+
+Replace the stock image and layout paths with your own. The SDK build uses your local pinned toolchain. The [machine bundle](../release/Morph_gui2d28_v12_Native.zip) includes the machine source and SDK commit in its manifest. The [source ZIP](../release/Morph_gui2d28_v12_Source.zip) contains the machine and guide. Existing v12 hardware testers can keep their installed build.
+
+Rebuild the archives with `python3.12 tools/package_source.py` and `python3.12 tools/package_manager.py`. Add `--check` to each command to compare the archive contents with the checkout.
+
+## Original gui2d28 on API 1.17
+
 Download [Morph_gui2d28_Native.zip](../release/Morph_gui2d28_Native.zip). This is the archive tested on OP-XY hardware. It includes the machine, eight SDK patches and a manifest that pins the compatible Open-XY revision.
 
 1. In TE Builder, choose **File → Import Machine ZIP…** and select the downloaded ZIP. Wait for the local catalog scan to finish.
 2. In **Available**, choose the Morph bundle with machine ID **morphcapture** and version **1.4.0-dev-gui2d28**. Queue it for the intended XY and review the build.
 3. The builder applies the included SDK patches to its build copy of Open-XY. If you need to supply the base SDK manually, import the [pinned Open-XY SDK ZIP](https://github.com/etcetc000/open-xy/archive/ca122f4062f08f13a3023904620a4c35ff9b4a45.zip) with **File → Import SDK…**.
 
-TE Builder can also import this repository by its Git URL. The root manifest supplies the same machine path, SDK pin and patches as the ZIP. Trine is a separate optional filter. For a combined build, choose a Trine version that lists SDK API 1.17. For a saved job pinned to the previous SDK, use your earlier Morph and Trine bundle versions. Build uses your local stock OS and the Blackfin compiler for your system.
-
-## Package local changes
-
-Run `python3 tools/package_manager.py` from a checkout to rebuild the import ZIP. Run `python3 tools/package_manager.py --check` to compare the published bundle against the checkout, including all declared patches and component licenses.
-
-The [repository quick reference](Morph-Quick-Reference.pdf) includes the corrected song scene and project rollback instructions on pages 12 and 14.
+Trine is a separate optional filter. For a combined build, choose a Trine version that lists SDK API 1.17. For a saved job pinned to the previous SDK, use your earlier Morph and Trine bundle versions. Build uses your local stock OS and the Blackfin compiler for your system.

@@ -3,16 +3,6 @@
 
 using namespace mock;
 
-// Feed the page actually selected by the router back to the compositor.
-static u32 draw_hud() {
-    const u32 stock_page = 1;
-    const u32 page = sdk_morph_hud_substitute ? sdk_morph_hud_substitute(stock_page) : 0;
-    if (sdk_morph_hud_frame_witness) {
-        sdk_morph_hud_frame_witness(page ? page : stock_page, track);
-    }
-    return page;
-}
-
 enum class Gesture { Hold, TrackThenShift, Latch };
 
 static void check_hud(Gesture gesture) {
@@ -23,23 +13,25 @@ static void check_hud(Gesture gesture) {
     held = gesture != Gesture::Latch;
     shifted = false;
     tick();
-    draw_hud();
+    frame();
     tick();  // The controller starts timing the selected track on this tick.
     tick(150000);
-    if (held) assert(draw_hud() == 219);
+    if (held) assert(frame());
     shifted = gesture != Gesture::Hold;
     tempo_held = gesture == Gesture::Latch;
-    assert(draw_hud() == 219);
+    assert(frame());
     tempo_held = false;
-    draw_hud();
-    assert(sdk_morph_hud_frame_authorized(track));
+    frame();
+    assert(morphcapture_hud_frame_authorized(track));
+    assert(!frame(88, false) && !morphcapture_hud_frame_authorized(track));
+    assert(frame(88) && morphcapture_hud_frame_authorized(track));
 
     ++scene_number;
     if (held) {
-        assert(draw_hud() == 219 && sdk_morph_hud_retain_frame(track));
-        assert(!sdk_morph_hud_frame_authorized(track));
-        assert(sdk_morph_hud_suppress_stock_turn(track));
-        assert(!sdk_morph_hud_raw_turn(track, 3, 1, 0));
+        assert(frame() && hud::source && hud::source->retain_frame(track));
+        assert(!morphcapture_hud_frame_authorized(track));
+        assert(morphcapture_hud_suppress_stock_turn(track));
+        assert(!morphcapture_hud_raw_turn(track, 3, 1, 0));
     }
     read_error = true;
     tick();
@@ -47,7 +39,7 @@ static void check_hud(Gesture gesture) {
     read_error = false;
     tick();
     assert(!s.mode && s.base_ready);
-    assert(draw_hud() == 219 && sdk_morph_hud_frame_authorized(track));
+    assert(frame() && morphcapture_hud_frame_authorized(track));
     if (gesture == Gesture::TrackThenShift) {
         key(6, true);
         tick();
@@ -56,8 +48,11 @@ static void check_hud(Gesture gesture) {
     }
     held = false;
     instrument_held = gesture == Gesture::Latch;
-    assert(draw_hud() == 0);
+    if (gesture == Gesture::Latch) module = 3;  // LFO skips the request callback.
+    assert(!frame());
     instrument_held = false;
+    module = 0;
+    assert(!frame() && !morphcapture_hud_frame_authorized(track));
 }
 
 static void check_performance_across_scenes() {
@@ -109,7 +104,7 @@ static void check_performance_across_scenes() {
     incoming[1][0] = values[1][0] = 813;
     incoming[1][filter_slot] = values[1][filter_slot] = 913;
     incoming[2][amp_slot] = values[2][amp_slot] = 1013;
-    dry_values = incoming;
+    assert(journal[0].owns(amp_slot));
     tick();
     drain();
     assert(s.mode && s.travel == travel && perf.audible == audible);
@@ -118,7 +113,7 @@ static void check_performance_across_scenes() {
     assert(!std::memcmp(origin, s.origin, sizeof origin));
     assert(s.base[0][amp] == 5000 && values[0][amp_slot] == shared_wet);
     assert(s.base[1][amp] == 713 && values[1][amp_slot] == second_wet);
-    assert(song_state.writable(0, filter, travel) && !song_state.writable(1, filter, travel));
+    assert((song_state.allowed[song::b][0]&song::filter) && !(song_state.allowed[song::b][1]&song::filter));
     assert(values[1][0] == 813 && values[1][filter_slot] == 913);
     assert(values[2][amp_slot] == 1013);
 
@@ -135,7 +130,7 @@ static void check_performance_across_scenes() {
     tick();
     assert(!s.mode && s.phrase_map == phrases_before);
     assert(!std::memcmp(captured, s.scene, sizeof captured));
-    assert(!song_state.writable(1, filter, travel) && song_state.writable(1, amp, travel));
+    assert(!(song_state.allowed[song::b][1]&song::filter) && scene_value(s,1,1,filter)==s.base[1][filter]);
 
     input.click(3);
     tick();
@@ -168,11 +163,123 @@ static void check_departing_pattern() {
     assert(stored[9] == 71 && stored[16] == 10);
 }
 
+// SET S publishes all eight instruments as one capture, even if the last read fails.
+static void check_stored_scene_capture() {
+    control_reset(s);
+    track = 2;
+    playing = false;
+    in.muted = 0;
+    tick();
+    assert(s.base_ready);
+    for (u32 t = 0; t < 8; ++t) {
+        values[t][slots[0]] = 900 + t;
+        // The fixture declares one continuous field and one three-choice field.
+        values[t][36] = 0x40000000 | (60 + t) | (5 << 7);
+    }
+    ControlState before = s;
+    const auto reader = in.read_stored;
+    in.read_stored = [](u32 t, u32 slot, i32& out) {
+        out = values[t][slot];
+        return t != 7 || slot != 36;
+    };
+    assert(!set_s(s, in));
+    assert(!std::memcmp(&before, &s, sizeof s));
+    in.read_stored = [](u32 t, u32 slot, i32& out) {
+        out = values[t][slot];
+        if (t == 7 && slot == 36) ++scene_number;
+        return true;
+    };
+    assert(!set_s(s, in));
+    assert(!std::memcmp(&before, &s, sizeof s));
+    --scene_number;
+    in.read_stored = reader;
+    assert(set_s(s, in));
+    for (u32 t = 0; t < 8; ++t) {
+        assert(s.base[t][0] == 900 + static_cast<i32>(t));
+        assert(s.base[t][26] == 60 + static_cast<i32>(t) && s.base[t][27] == 2);
+        for (u32 j = 28; j < 34; ++j) assert(s.base[t][j] == 0);
+    }
+    assert(!std::memcmp(s.scene, before.scene, sizeof s.scene));
+}
+
+static void check_interrupted_write_slice() {
+    control_reset(s);
+    track = 11;
+    in.muted = 0;
+    tick();
+    s.active_tracks = 1;
+    s.mode = s.origin_ready = 1;
+    s.transaction_travel = 64;
+    s.phase = sending;
+    s.scene[1][0][0] = values[0][0] + 9;
+    const auto reader = in.read_stored;
+    // The last raw read in this slice switches the pattern on a different track.
+    in.read_stored = [](u32 t, u32 slot, i32& out) {
+        out = values[t][slot];
+        if (slot == slots[ctrl::store_capacity - 1]) ++blocks[7];
+        return true;
+    };
+    submits = 0;
+    submit_tick(s, in);
+    assert(s.phase == failed && s.fault == 1 && s.cursor == 0 && submits == 0);
+    --blocks[7];
+    // Both verification passes must see a real edit even while the live
+    // table still shows the requested value.
+    in.read_stored = reader;
+    s.target_bypass = 1;
+    for (u32 pass : {verify_first, verify_second}) {
+        for (u32 i = 0; i < ctrl::store_capacity; ++i) s.base[0][i] = values[0][slots[i]];
+        ++values[0][slots[5]];
+        in.values[0][slots[5]] = s.base[0][5];
+        s.phase = pass;
+        verify_tick(s, in);
+        assert(s.phase == failed && s.fault == 3 && !submits);
+    }
+}
+
+static void check_unset_endpoints() {
+    track=2; held=true; shifted=false; module=0; playing=false;
+    in.muted=0; read_error=false;
+    control_reset(s);
+    values[2][0]=0x10000000;
+    tick();
+    s.scene[0][2][0]=0x20000000;
+    s.scene[1][2][0]=0x30000000;
+    s.captured_mask[0]&=~(1u<<2);
+    std::vector<u8> file(kDefaultSavedBytes);
+    u32 count=control_save(s,file.data(),file.size());
+    assert(count==kSavedBytes);
+    control_load(s,file.data(),count); tick();
+    // An old project can have just one missing endpoint. Zero is also a valid capture.
+    assert(s.scene[0][2][0]==s.base[2][0] && s.base[2][0]==0x10000000);
+    assert(s.scene[1][2][0]==0x30000000 && captured(s));
+    s.scene[0][2][0]=0;
+    count=control_save(s,file.data(),file.size()); control_load(s,file.data(),count); tick();
+    assert(s.scene[0][2][0]==0 && s.scene[1][2][0]==0x30000000);
+    ++blocks[2]; ++engine_offset[2]; values[2][0]=0x21000000;
+    read_error=true; tick(); assert(!s.base_ready);
+    read_error=false; tick();
+    assert(s.base_ready && scene_value(s,0,2,0)==0x21000000 && scene_value(s,1,2,0)==0x21000000);
+    // S follows a later stock edit. Defaults stay at their initial value.
+    values[2][0]=0x41000000;
+    for(u32 n=0;n<9;++n)tick(25000);
+    assert(s.base[2][0]==0x41000000 && scene_value(s,0,2,0)==0x21000000);
+    count=control_save(s,file.data(),file.size());
+    assert(count==kDefaultSavedBytes && get32(file.data()+4)==11);
+    control_load(s,file.data(),count);tick();
+    assert(s.base[2][0]==0x41000000 && scene_value(s,0,2,0)==0x21000000 && scene_value(s,1,2,0)==0x21000000);
+    --blocks[2]; --engine_offset[2]; tick();
+    assert(scene_value(s,0,2,0)==0 && scene_value(s,1,2,0)==0x30000000);
+}
+
 int main() {
+    check_unset_endpoints();
     for (auto gesture : {Gesture::Hold, Gesture::TrackThenShift, Gesture::Latch}) {
         check_hud(gesture);
     }
     check_performance_across_scenes();
     check_departing_pattern();
+    check_stored_scene_capture();
+    check_interrupted_write_slice();
     std::puts("PASS song scenes, held and latched HUD, pattern returns, model changes and v10 reload");
 }

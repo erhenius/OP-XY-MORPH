@@ -27,12 +27,6 @@ struct Context {
  void copy_bank(u32 to,u32 from){
   for(u32 t=0;t<8;++t){source[to][t]=source[from][t];allowed[to][t]=allowed[from][t];}
  }
- bool writable(u32 t,u32 p,opxy::i32 travel) const {
-  const u32 g=group(p);if(!g)return true;
-  if(travel==-64 || travel==64)return (allowed[travel<0?a:b][t]&g)!=0;
-  u32 mask=allowed[origin][t];
-  if(travel)mask&=allowed[travel<0?a:b][t];
-  return (mask&g)!=0;
- }
+
 };
 }}

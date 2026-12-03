@@ -9,7 +9,7 @@ static void select_surface(Surface surface){
 }
 static void press(Surface surface){
  if(surface==Surface::Aux)input.click(3);
- else if(surface==Surface::Hud)assert(sdk_morph_hud_physical_press(3));
+ else if(surface==Surface::Hud)assert(morphcapture_hud_physical_press(3));
  else {key(12,true);key(13,true);key(12,false);key(13,false);}
 }
 static void setup(Surface surface,u32 time,u32 routes=255u){
@@ -62,7 +62,7 @@ int main(){
  // A dropped write must still fault on readback and allow the manual retry.
  setup(Surface::Aux,9,1);drop_write=true;
  press(Surface::Aux);press(Surface::Aux);tick();
- for(u32 i=0;i<32 && s.phase!=failed;++i)control(s,in,out);
+ for(u32 i=0;i<32 && s.phase!=failed;++i)run_control();
  assert(s.phase==failed && s.fault==3 && !s.mode && s.base[0][14]==200);
  drop_write=false;press(Surface::Aux);tick();settled(9);
  std::puts("PASS immediate bypass via AUX, HUD and Shift grid, duplicate input, routing, mute and timeout");

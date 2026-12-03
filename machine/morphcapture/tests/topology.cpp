@@ -4,8 +4,6 @@
 #include <algorithm>
 using namespace morphcapture;
 extern "C" i32 sdk_control_display(u32){return 0;}
-extern "C" bool sdk_morph_hud_retain_frame(u32){return false;}
-extern "C" bool sdk_morph_hud_snapshot_read(u32,hud::Snapshot*){return false;}
 static unsigned cases=0,invalid_before=0,maximum=0;
 long long orient(d::Point a,d::Point b,d::Point c){return (long long)(b.x-a.x)*(c.y-a.y)-(long long)(b.y-a.y)*(c.x-a.x);}
 bool straddle(long long a,long long b){return (a>0 && b<0)||(a<0 && b>0);}

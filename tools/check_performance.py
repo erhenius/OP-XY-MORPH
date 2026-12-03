@@ -18,7 +18,6 @@ spec = json.loads((root / "machine-bundle.json").read_text())
 pin = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=sdk, text=True).strip()
 if pin != spec["sdkCommit"]:
     parser.error("The supplied SDK checkout differs from the bundle pin")
-machine = root / spec["machine"]
 with tempfile.TemporaryDirectory() as tmp:
     work = Path(tmp)
     copy = work / "sdk"
@@ -34,12 +33,5 @@ with tempfile.TemporaryDirectory() as tmp:
         if hashlib.sha256(file.read_bytes()).hexdigest() != patch["sha256"]:
             parser.error("SDK patch checksum mismatch for " + patch["path"])
         subprocess.run(["git", "apply", "--whitespace=nowarn", str(file)], cwd=copy, check=True)
-    sources = sorted((root / "tests").glob("*.cpp")) + sorted((machine / "tests").glob("*.cpp"))
-    for source in [*sources, machine / "test10_order.cpp"]:
-        exe = work / source.stem
-        subprocess.run([args.cxx, "-std=c++11", "-O2", "-fsanitize=undefined",
-                        "-fno-sanitize-recover=undefined", "-I", copy / "sdk/include",
-                        "-I", copy / "sdk/platform/opxy-1.2.1", "-I", machine,
-                        source, "-o", exe], check=True)
-        subprocess.run([exe], check=True)
-    subprocess.run([sys.executable, machine / "tests/sensitivity_artwork.py"], check=True)
+    subprocess.run([sys.executable, root / "tools/check_staging_port.py", copy,
+                    "--cxx", args.cxx], check=True)

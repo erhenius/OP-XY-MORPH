@@ -1,5 +1,10 @@
 # Validation and accepted state
 
+## Integration v12 on Open-XY API 1.40
+
+Eren reported a functional pass on OP-XY for the combined machine and SDK. The held M1 HUD seeds an unset A or B from S, and the first ordinary knob turn edits the selected endpoint. The host suite checks this behavior alongside stock menu ownership, song scene changes and project recall. Hardware CPU measurements and independent Windows x86-64 release verification remain pending.
+
+
 ## gui2d28 stock song scenes
 
 The maintainer reported a full OP-XY hardware pass for `1.4.0-dev-gui2d28` on 28 November 2026. The accepted build carries A/B and LIVE across stock song scenes, takes S from the incoming patterns, and keeps the latched, held and track-then-Shift HUD gestures available during playback.
