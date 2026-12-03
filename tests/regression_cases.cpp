@@ -6,7 +6,7 @@ int main(){
  assert(s.base_ready && !s.mode);
  for(u32 model:{9u,17u,18u}){
   visual_filter=model;hud::Snapshot snapshot={};
-  assert(sdk_morph_hud_snapshot_read(0,&snapshot) && snapshot.filter_type==model);
+  assert(hud::source && hud::source->read(0,snapshot) && snapshot.filter_type==model);
  }
  track=11;in.page_key=3;tick();assert(aux_page==3 && hud_gain_level==39);
  for(u32 n=0;n<70;++n){input.turn(2,-256);tick();}
@@ -26,7 +26,7 @@ int main(){
  for(i32 n=8;n>=-1;--n){input.turn(3,-256);tick();assert(perf.settings.time==u32(n<0?0:n));}
  assert(hud_gain_level==79 && !perf.slot);
  // The stock menu's paint timeout follows the current instrument hold.
- track=0;held=true;module=1;shifted=false;(void)hud_readonly_screen_route(88);tick(25000);
+ track=0;held=true;module=1;shifted=false;frame(88);tick(25000);
  for(int n=0;n<59;++n)tick(25000);
  assert(!hud_hide_menu());tick(25000);assert(hud_hide_menu());
  assert(max_submits==0);
@@ -48,6 +48,6 @@ int main(){
  put32(data+kLegacySavedBytes-4,saved_checksum(data,kLegacySavedBytes-4));
  control_load(s,data,kLegacySavedBytes);
  assert(hud_gain_level==19 && restored_pending && pad_sensitivity==201 && pad_curve==2);
- control_reset(s);assert(!sdk_morph_hud_hide_menu && !sdk_morph_grid_key);
+ control_reset(s);assert(!hud::source && !hud_hide_menu());
  std::puts("PASS existing filter witness, sensitivity, menu timing and earlier companion versions");
 }

@@ -1,6 +1,6 @@
 // Portable A/B pairs. No S, movement origin, route mask or playback state.
 #pragma once
-#include <opxy/morph_store_bridge.hpp>
+#include "morph_store_bridge.hpp"
 namespace morph_presets {
 using opxy::u32; using opxy::i32; using opxy::u8;
 using opxy::morphport::ShiftSchema;

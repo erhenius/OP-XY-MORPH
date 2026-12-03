@@ -3,8 +3,6 @@
 #include <cstdlib>
 using namespace morphcapture;
 extern "C" i32 sdk_control_display(u32){return 0;}
-extern "C" bool sdk_morph_hud_retain_frame(u32){return false;}
-extern "C" bool sdk_morph_hud_snapshot_read(u32,hud::Snapshot*){return false;}
 static unsigned checks=0;
 void check(bool b){++checks;if(!b){std::fprintf(stderr,"endpoint check %u failed\n",checks);std::exit(1);}}
 int main(){

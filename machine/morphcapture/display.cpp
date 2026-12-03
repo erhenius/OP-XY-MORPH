@@ -1,13 +1,14 @@
 // GUI-only retained artwork. Scene data is read once; no control writes or audio work.
 #include "display.h"
 #include <opxy/track_control.hpp>
-#include <opxy/morph_hud_snapshot.hpp>
+#include "morph_hud_snapshot.hpp"
 #include "legacy_aux.hpp"
 #include "morph_phrases.hpp"
 #include "stock_plot.hpp"
 #include "morph_grid.hpp"
 #include "trine_sweep.hpp"
 namespace morphcapture {
+const hud::Source* hud::source=nullptr;
 namespace d=opxy::draw;
 using opxy::u32;using opxy::i32;
 inline void display_reset(DisplayState& s){s.serial=0;s.track=0xffffffffu;for(u32 k=0;k<4;++k){s.flash[k]=0;s.curves[k].kind=0;}}
@@ -432,10 +433,10 @@ inline void filter(Frame& f,const hud::Snapshot& s,u32 side,CurveCache* cache=0)
 }
 inline void display(DisplayState& state,const d::Input& input,Frame& f){
  hud::Snapshot s={};
- const bool fresh=input.track<8 && sdk_morph_hud_snapshot_read(input.track,&s) && s.abi==hud::kSnapshotABI;
+ const bool fresh=input.track<8 && hud::source && hud::source->read(input.track,s);
  // The SDK retains this frame between paints. A single GUI-side handoff can
  // leave it in place without copying a snapshot or allocating a second frame.
- if(!fresh && input.track<8 && state.track==input.track && sdk_morph_hud_retain_frame(input.track))return;
+ if(!fresh && input.track<8 && state.track==input.track && hud::source && hud::source->retain_frame(input.track))return;
  init_frame(f);blink(state,input);
  if(input.track==11){aux(f,state);return;}
  if(!fresh){state.track=0xffffffffu;txt(f,0,12,28,"Morph unavailable");return;}

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "morphcapture",
-  "name": "Morphcaptur",
+  "name": "Morph",
   "parameters": [
     {
       "id": "blend",
@@ -71,8 +71,12 @@
       "aux": [
         12
       ],
-      "savedBytes": 6496,
-      "sharedLfo": true
+      "savedBytes": 7136,
+      "sharedLfo": true,
+      "panelKeys": true,
+      "midiControl": 15,
+      "pitchPad": true,
+      "filePrefix": "morph"
     }
   }
 }

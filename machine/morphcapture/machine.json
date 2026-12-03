@@ -1,6 +1,7 @@
 {
   "schema": 1,
-  "sdk": "1.17",
+  "sdk": "1.40",
+  "sources": ["morph_project.cpp"],
   "kind": "synth",
   "description": "Morph 1.4.0-dev-gui2d28: keep A/B and LIVE through stock song scenes"
 }

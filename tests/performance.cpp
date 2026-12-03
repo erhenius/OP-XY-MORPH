@@ -34,7 +34,7 @@ int main(){
   if(center==95)assert(a==99 && b==91);
  }
  for(u32 t=0;t<8;++t)for(u32 p=0;p<kParams;++p)
-  values[t][slots[p]]=p<26?static_cast<i32>(grid::scale99(50,grid::maximum)):p==26?50:p==27?1:0;
+  set_logical(values[t],slots[p],p<26?static_cast<i32>(grid::scale99(50,grid::maximum)):p==26?50:p==27?1:0);
  control_reset(s);tick();enter();assert(s.base_ready && s.captured_mask[0]==255);
  turn(0,2);assert(perf.slot==2 && !perf.creative);
  assert(feedback_word()==grid::Ready);
@@ -57,7 +57,8 @@ int main(){
  turn(0,1);turn(0,-1);chord(10,11);assert(perf.notice==grid::Loaded && s.scene[0][2][14]==before);
  turn(0,1);assert(feedback_word()==grid::Ready);turn(0,-1);
  // Write another track into the same slot. Check entire bytes for prior track.
- shifted=false;frame();track=4;frame();tick(170000);frame();shifted=true;frame();
+ shifted=false;frame();track=4;assert(!frame());
+ tick();tick(149999);assert(!frame());tick(1);assert(frame());shifted=true;assert(frame());
  chord(11,12);
  auto& gen2=files[2][1];assert(perf.notice==grid::Saved && morph_presets::get(gen2.data()+16)==20);
  for(u32 bank=0;bank<2;++bank){

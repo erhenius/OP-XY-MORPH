@@ -15,7 +15,7 @@ The main square travels from A to B. Red striping and a grey square indicate BYP
 
 ## Stock song scenes
 
-Keep Morph LIVE to carry A, B and the current sweep through a song scene change. S takes the incoming pattern’s own values. BYPASS brings those values back. Shared patterns keep one return sound. A different synth or filter keeps its own model-specific controls until a compatible capture is available. Stock parameter locks still play.
+Keep Morph LIVE to carry A, B and the current sweep through a song scene change. S takes the incoming pattern’s own values. BYPASS brings those values back. Shared patterns keep one return sound. If A or B has no compatible capture for a synth or filter, its parameters start at that instrument’s S values. Turn a knob to edit the selected endpoint immediately. The other endpoint keeps its values, and later changes to S leave the initialized endpoints in place. Stock parameter locks still play.
 
 ## AUX M2
 
