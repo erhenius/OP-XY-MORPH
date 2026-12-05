@@ -8,6 +8,6 @@ Read README.md and docs/VALIDATION.md first. The current machine is machine/morp
 - Preserve stock/profile/toolchain authentication, protected ranges, memory allocation checks, full reconstruction and device readback. Never change an expected digest to admit an error.
 - Firmware, stock resource files and private device/build data belong outside the checkout. Do not upload them or include them in Git.
 - Run the host checks in .github/workflows/host-checks.yml for machine changes. Host results do not establish Blackfin compilation, CPU performance or hardware acceptance. Record limitations candidly.
-- Keep docs, source ZIP and guide consistent. tools/package_source.py regenerates the import ZIP without changing the machine version.
+- Keep the machine, guide and release bundle consistent. tools/package_manager.py builds the public bundle. tools/package_source.py exports source for local use.
 - Installation help is authorized when requested; do not interpret a request for packaging or troubleshooting as permission to transfer or write firmware to a device.
 - Do not publish, push or release to a remote repository unless the user requests it.

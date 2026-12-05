@@ -14,14 +14,11 @@ Morph is a custom OP-XY machine that captures **A and B scenes across all eight 
 
 AUX is Morph's home for capture, routing, pad settings and transition time. Hold a selected instrument track to open its **Morph HUD**, where you can inspect and edit the captured scenes beside the sound controls.
 
-**Source version** `1.4.0-dev-gui2d28-v12-sweep2` · **Open-XY API** `1.40` · **Firmware baseline** stock OS `1.2.1`.
+**Morph 1.4.0** · Open-XY API **1.40** · stock OS **1.2.1**
 
-Sweep2 fixes a LIVE sweep that could get stuck when a stored parameter changed during readback. Morph retries the target once. If the value changes again, a fresh K4 sweep on AUX or either instrument HUD resumes movement. During playback, a manual HUD sweep holds until the recorded movement value changes.
+This release fixes a LIVE sweep that could get stuck when a stored parameter changed during readback. Morph retries the target once. If the value changes again, a fresh K4 sweep on AUX or either instrument HUD resumes movement. During playback, a manual HUD sweep holds until the recorded movement value changes.
 
-| Open-XY API | Sweep2 machine bundle | Verification |
-| --- | --- | --- |
-| **1.17** | [Download the tested native bundle](release/Morph_gui2d28_sweep2_Native.zip) | Confirmed on OP-XY hardware |
-| **1.40** | [Download the v12 native bundle](release/Morph_gui2d28_v12_sweep2_Native.zip) | Host-tested port |
+[Download Morph 1.4.0](release/Morph-1.4.0.zip)
 
 ### Playing across song scenes
 
@@ -102,7 +99,7 @@ Press **K3** on AUX M1 to set S explicitly. In BYPASS, S follows stored instrume
 | **Recording** | While playing, hold RECORD and turn AUX M1 K4. Only this physical AUX encoder movement is recorded as Morph automation. |
 | **Erase automation** | Hold BAR, then press M2 on Morph AUX. This clears all parameter locks in that AUX pattern, retaining notes and other tracks. |
 | **A/B presets** | On the M1 Shift HUD, turn K1 to select 01–16. K1+K2 loads and K2+K3 saves the selected scope. Track saves preserve the other seven tracks in the file. Both gestures work in LIVE. |
-| **Project persistence** | Keep the `.xy` project and its `.oxy` companion together. Loading a project starts in BYPASS. Integration v12 reads companion versions 1–11 and writes v11 when model-specific defaults need saving. Keep a project backup for use with earlier firmware. |
+| **Project persistence** | Keep the `.xy` project and its `.oxy` companion together. Loading a project starts in BYPASS. Morph 1.4.0 reads companion versions 1–11 and writes v11 when model-specific defaults need saving. Keep a project backup for use with earlier firmware. |
 
 Double-click K4 on AUX M1 or the ordinary instrument HUD to return immediately to S. In the shifted HUD, repeat the K3+K4 bypass chord. The next sweep uses your selected Transition time.
 
@@ -110,11 +107,11 @@ Manual BYPASS stays bypassed when the LFO or recorded movement continues. Exclud
 
 ## Install or update
 
-Use the [installation instructions](docs/INSTALLATION.md) for your SDK. The [v12 Sweep2 source ZIP](release/Morph_gui2d28_v12_sweep2_Source.zip) contains the machine and illustrated guide.
+The download includes the machine source, SDK manifest and illustrated guide. Follow the [installation instructions](docs/INSTALLATION.md).
 
 ## Development
 
-The machine source is in [machine/morphcapture](machine/morphcapture). Run `python3 tools/package_source.py --check` to verify the published source ZIP against the checkout. Run `python3 tools/package_source.py` to package local edits.
+The catalog source path is [machine/morphcapture](machine/morphcapture). Run `python3 tools/package_manager.py` to rebuild the release bundle and `python3 tools/package_manager.py --check` to verify it against the checkout. To export source for local development, run `python3 tools/package_source.py`.
 
 The Trine A/B display is hardware-confirmed. The brief low-pass visual when holding Instrument with Trine selected is tracked in [validation notes](docs/VALIDATION.md).
 

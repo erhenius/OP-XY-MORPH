@@ -41,7 +41,7 @@ python3 tools/package_source.py --check
 python3 tools/package_manager.py --check
 ```
 
-For a native build, import `Morph_gui2d25_Native.zip` and choose Morph gui2d25 in TE Builder. The machine-only archive is for development. The native bundle contains the machine, integration patches, licences and illustrated guide. The SDK, compiler and stock firmware are provided by the builder's local installation.
+For the current package and SDK pin, follow the [Morph installation guide](INSTALLATION.md).
 
 ## Hardware checks
 

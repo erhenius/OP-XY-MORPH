@@ -1,4 +1,4 @@
-# Morph quick reference — 1.4.0-dev-gui2d28-v12-sweep2
+# Morph 1.4.0 quick reference
 
 ## AUX M1
 
@@ -69,7 +69,7 @@ The rows are **All**, **Synth**, **Filter**, and **Envelopes**. Synth includes s
 
 The cursor stays steady as you browse. Recall and Apply blink briefly. A verified save gives one longer pulse. A Track save updates that track in the selected slot and preserves the others. A new slot may contain just one track. Partial recalls keep missing tracks and incompatible instrument-specific fields. The slot contains A/B. S is a separate return snapshot.
 
-Portable slots require both endpoints to match each selected track’s current synth and filter. Use a project save to retain endpoints from different models. Reopen a project saved that way with gui2d28 or later.
+Portable slots require both endpoints to match each selected track’s current synth and filter. Use a project save to retain endpoints from different models. Use Morph 1.4.0 to reopen projects with captures from different synth or filter models.
 
 The red LIVE marker follows the requested sweep position. The grey marker follows accepted controller writes and merges at the destination. The transition follows the project tempo over full A-to-B travel. At 120 BPM, 4, 8 and 16 bars take 8, 16 and 32 seconds respectively. Rapid gestures retarget the same movement. A fixed sweep position can still fade to changed scene values.
 

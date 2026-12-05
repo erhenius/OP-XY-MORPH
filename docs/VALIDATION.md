@@ -1,12 +1,10 @@
 # Validation and accepted state
 
-## Sweep2 on API 1.17 and API 1.40
-
-The maintainer confirmed the fix on OP-XY with the API 1.17 build. The supplied `sweep_recovery.cpp` also passed against the machine source, SDK pin and eight patches in that bundle.
+## Morph 1.4.0 on API 1.40
 
 The regression reproduced the failed LIVE sweep on the previous API 1.40 controller. The port passes the same recovery cases on the v12 SDK, with one and eight routed tracks, stopped and playing transport, and immediate and timed movement. A stored edit during either readback triggers one resend. A persistent mismatch waits for an unmuted AUX, held K4 or shifted-grid sweep turn. A failed read and an interrupted BYPASS return retain their own recovery behavior.
 
-The v12 tests also cover setting S from LIVE, a fresh automation value taking over after a HUD turn, song scene changes and the guarded store receipts. The full host suite passed 14 machine programs, two platform integration programs and the artwork checks. The eight-track fixture peaked at 16 writes per tick. The hardware pass for Sweep2 applies to the API 1.17 build.
+The v12 tests also cover setting S from LIVE, a fresh automation value taking over after a HUD turn, song scene changes and the guarded store receipts. The full host suite passed 14 machine programs, two platform integration programs and the artwork checks. The eight-track fixture peaked at 16 writes per tick.
 
 ## Integration v12 on Open-XY API 1.40
 

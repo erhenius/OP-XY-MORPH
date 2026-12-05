@@ -1,4 +1,4 @@
-# 1.4.0-dev-gui2d28-v12-sweep2
+# Morph 1.4.0
 
 Recover a LIVE sweep after a stored edit during either readback. A persistent mismatch waits for a new sweep turn. A HUD turn during playback holds its position until the recorded movement value changes.
 
