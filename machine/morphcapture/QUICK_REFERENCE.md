@@ -1,4 +1,4 @@
-# Morph quick reference — 1.4.0-dev-gui2d28
+# Morph quick reference — 1.4.0-dev-gui2d28-v12-sweep2
 
 ## AUX M1
 
@@ -12,6 +12,8 @@
 | K4 turn | Sweep A ↔ B |
 
 The main square travels from A to B. Red striping and a grey square indicate BYPASS. The outer capsule appears only at the exact midpoint. Icons flash twice after a press. In BYPASS, S follows the stored instrument settings. Press K3 to set S yourself.
+
+If a stored value changes repeatedly while Morph is applying a LIVE sweep, turn AUX M1 K4 again to resume. Held K4 in the instrument HUD and K4 in the shifted M1 grid work the same way. During playback, recorded movement picks up from a HUD turn when its value next changes.
 
 ## Stock song scenes
 

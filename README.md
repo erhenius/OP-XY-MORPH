@@ -14,7 +14,14 @@ Morph is a custom OP-XY machine that captures **A and B scenes across all eight 
 
 AUX is Morph's home for capture, routing, pad settings and transition time. Hold a selected instrument track to open its **Morph HUD**, where you can inspect and edit the captured scenes beside the sound controls.
 
-**Source version** `1.4.0-dev-gui2d28`, integration v12 · **Open-XY API** `1.40` · **Firmware baseline** stock OS `1.2.1`. The maintainer reported a functional pass on OP-XY with the pinned SDK.
+**Source version** `1.4.0-dev-gui2d28-v12-sweep2` · **Open-XY API** `1.40` · **Firmware baseline** stock OS `1.2.1`.
+
+Sweep2 fixes a LIVE sweep that could get stuck when a stored parameter changed during readback. Morph retries the target once. If the value changes again, a fresh K4 sweep on AUX or either instrument HUD resumes movement. During playback, a manual HUD sweep holds until the recorded movement value changes.
+
+| Open-XY API | Sweep2 machine bundle | Verification |
+| --- | --- | --- |
+| **1.17** | [Download the tested native bundle](release/Morph_gui2d28_sweep2_Native.zip) | Confirmed on OP-XY hardware |
+| **1.40** | [Download the v12 native bundle](release/Morph_gui2d28_v12_sweep2_Native.zip) | Host-tested port |
 
 ### Playing across song scenes
 
@@ -103,7 +110,7 @@ Manual BYPASS stays bypassed when the LFO or recorded movement continues. Exclud
 
 ## Install or update
 
-Use the [v12 installation instructions](docs/INSTALLATION.md) for the exact SDK checkout and native build command. The [v12 source ZIP](release/Morph_gui2d28_v12_Source.zip) and [v12 machine bundle](release/Morph_gui2d28_v12_Native.zip) contain the machine source. The earlier API 1.17 TE Builder bundle remains available in the installation guide.
+Use the [installation instructions](docs/INSTALLATION.md) for your SDK. The [v12 Sweep2 source ZIP](release/Morph_gui2d28_v12_sweep2_Source.zip) contains the machine and illustrated guide.
 
 ## Development
 

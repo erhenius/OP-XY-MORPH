@@ -3,5 +3,5 @@
   "sdk": "1.40",
   "sources": ["morph_project.cpp"],
   "kind": "synth",
-  "description": "Morph 1.4.0-dev-gui2d28: keep A/B and LIVE through stock song scenes"
+  "description": "Morph 1.4.0-dev-gui2d28-v12-sweep2 recovers the LIVE sweep after a stored value changes"
 }

@@ -9,7 +9,7 @@ import zipfile
 
 root = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description=__doc__)
-default = root / 'release/Morph_gui2d28_v12_Native.zip'
+default = root / 'release/Morph_gui2d28_v12_sweep2_Native.zip'
 parser.add_argument('output', nargs='?', type=Path, default=default)
 # Older scripts supplied a base bundle followed by an output path.
 parser.add_argument('legacy_output', nargs='?', type=Path, help=argparse.SUPPRESS)
