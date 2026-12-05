@@ -51,6 +51,7 @@ const u32 slots[kParams]={0u,1u,2u,3u,4u,5u,6u,7u,8u,9u,10u,11u,
  13u,15u,16u,17u,18u,19u,20u,21u,22u,23u,32u,33u,34u,35u,64u,65u,66u,67u,68u,69u,70u,71u};
 static_assert(kParams*kTracks==272u,"unexpected V1 scene width");
 const u32 idle=0u, sending=1u, verify_first=2u, verify_second=3u, failed=4u;
+const u32 live_value_mismatch=16u;
 
 struct ControlState {
  i32 scene[2][kTracks][kParams];
@@ -89,6 +90,7 @@ struct Performance {
  u32 bypass_tap_us,bypass_tap_track;
  i32 position,audible,submitted_position;
  bool creative,track_only,edit_low,aux_flip,returning,awaiting_feedback,timed_transaction;
+ bool retried_readback;
 };
 static Performance perf={};
 static song::Context song_state={};
@@ -981,6 +983,7 @@ static __attribute__((noinline)) void schedule(ControlState& s,const ctrl::Input
  s.transaction_phrases=s.phrase_map;
  const u32 steps=static_cast<u32>(s.transaction_travel<0?-s.transaction_travel:s.transaction_travel);
  s.transaction_weights=phrases::weights(steps,!bypass && s.transaction_phrases!=0u);
+ perf.retried_readback=false;
  s.target_bypass=bypass?1u:0u;s.phase=sending;s.cursor=0u;s.fault=0u;
 }
 inline void request_motion(ControlState& s,const ctrl::Input& in){
@@ -1102,7 +1105,16 @@ inline void verify_tick(ControlState& s,const ctrl::Input& in) {
                         morphcapture_session_context_ok)){s.fault=3u;s.phase=failed;return;}
   const auto phrase=phrases::get(s.transaction_phrases,t);
   for(u32 j=0;j<count;++j){
-   if(current[j]!=desired(s,t,p+j,phrase)){s.fault=3u;s.phase=failed;return;}
+   if(current[j]==desired(s,t,p+j,phrase))continue;
+   if(s.mode && !s.target_bypass && !perf.returning){
+    // A stock edit can land between the send and either verification pass.
+    // Rescan the same target once using the ordinary guarded writes.
+    if(!perf.retried_readback){
+     perf.retried_readback=true;s.cursor=0u;s.phase=sending;return;
+    }
+    s.fault=live_value_mismatch;
+   }else s.fault=3u;
+   s.phase=failed;return;
   }
   s.cursor+=count;checked+=count;
  }
@@ -1184,6 +1196,14 @@ inline i32 scene_adjust(i32 before,i32 detents) {
 inline bool movement_allowed(const ControlState& s) {
  return s.phase!=failed && (s.phase==idle || !s.target_bypass);
 }
+inline bool can_resume_sweep(const ControlState& s) {
+ return s.phase==failed && s.fault==live_value_mismatch && s.mode &&
+        !s.target_bypass && !perf.returning;
+}
+inline void finish_sweep_turn(ControlState& s,const ctrl::Input& in,i32 before,bool resume) {
+ if(resume)schedule(s,in,false);
+ else if(s.travel!=before)schedule_encoder(s,in);
+}
 // The raw sampler already bounds each offer to four detents. Keep fractional
 // travel across successive offers so the slowest gain still moves both ways.
 inline i32 hud_travel(i32 before,i32 detents) {
@@ -1196,12 +1216,13 @@ inline i32 hud_travel(i32 before,i32 detents) {
  return after;
 }
 inline void hud_apply_turns(ControlState& s,const ctrl::Input& in,const HudTurnInput& input) {
- if(in.muted || s.phase==failed || !morphcapture_hud_frame_authorized(input.track) ||
+ const bool resume=can_resume_sweep(s);
+ if(in.muted || (s.phase==failed && !resume) || !morphcapture_hud_frame_authorized(input.track) ||
     !morphcapture_session_context_ok() || (panel::shift_held()?1u:0u)!=input.shifted ||
     panel::instrument_module()!=input.module)return;
  // Held K4 movement wins exclusively over ordinary scene edits, on all M pages.
  const bool panel=input.shifted && input.module==0u;
- if(panel){
+ if(panel && s.phase!=failed){
   for(u32 k=0;k<3;++k)if(input.steps[k]){
    const bool creative=k!=0u;
    u32& cursor=k==0?perf.slot:k==1?perf.row:perf.col;
@@ -1213,11 +1234,17 @@ inline void hud_apply_turns(ControlState& s,const ctrl::Input& in,const HudTurnI
   }
  }
  if((input.k4_held || panel) && input.steps[3]) {
-  if(!movement_allowed(s))return;
+  if(!movement_allowed(s) && !resume)return;
   if(activate(s,in)) {
+   // The next changed automation value can take over from this HUD turn.
+   if(in.transport.playing && recorded_reference){
+    movement_lane.seen=in.values[11u][3u];
+    movement_lane.primed=true;
+    movement_lane.was_playing=true;
+   }
    const i32 before=s.travel;
    s.travel=hud_travel(s.travel,input.steps[3]);
-   if(s.travel!=before)schedule_encoder(s,in);
+   finish_sweep_turn(s,in,before,resume);
   } else s.fault=12u;
   return;
  }
@@ -1561,6 +1588,7 @@ void control(ControlState& s,const ctrl::Input& in,ctrl::Overlay& out) {
   (void)bypass_press(s,in,11u,aux_bypass_pair);
  }
  if(!in.muted && startup_captured && s.context_ready && !scrambled && start_follow_ok) {
+  const bool resume=can_resume_sweep(s);
   // Captures before active movement; no partial overwrite.
   if(s.phase==idle && (clicks&3u)) {
    if((clicks&1u) && !capture(s,in,0u))s.fault=7u;
@@ -1570,7 +1598,7 @@ void control(ControlState& s,const ctrl::Input& in,ctrl::Overlay& out) {
    if(!bypass_press(s,in,11u,aux_bypass_pair) && s.phase==idle)s.fault=8u;
   } else if((clicks&4u) && s.phase==idle) {
    if(!set_s(s,in))s.fault=9u;
-  } else if(turns[3] && movement_allowed(s)) {
+  } else if(turns[3] && (movement_allowed(s) || resume)) {
    if(activate(s,in)) {
     const i32 before=s.travel;
     s.travel=clamped_travel(s.travel,turns[3]);
@@ -1582,8 +1610,8 @@ void control(ControlState& s,const ctrl::Input& in,ctrl::Overlay& out) {
       song_state.copy_bank(song::recorded,song::origin);
       recorded_reference=true;
      }
-     schedule_encoder(s,in);
     }
+    finish_sweep_turn(s,in,before,resume);
    } else s.fault=10u;
   }
   u32 midi_cc=0u;

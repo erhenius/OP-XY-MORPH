@@ -1,3 +1,7 @@
+# Morph 1.4.0
+
+Recover a LIVE sweep after a stored edit during either readback. A persistent mismatch waits for a new sweep turn. A HUD turn during playback holds its position until the recorded movement value changes.
+
 # 1.4.0-dev-gui2d28
 
 Stock song scene changes preserve A/B, LIVE, movement origin, current sweep, routing and phrases. Each incoming pattern provides its own S. A shared pattern retains its original return values while Morph is applied. Morph releases its own stored changes when leaving a pattern. A different instrument or filter keeps its model-specific controls, while compatible controls continue to follow the sweep.

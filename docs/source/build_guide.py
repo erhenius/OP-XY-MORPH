@@ -10,7 +10,7 @@ R=Path(__file__).resolve().parent; A=R/'assets'; OUT=R.parent/'Morph-Quick-Refer
 pdfmetrics.registerFont(TTFont('LS','/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf'))
 pdfmetrics.registerFont(TTFont('LSB','/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf'))
 W,H=842,595;BG='#121011';FG='#eeeeee';MUT='#b3b3b5';LINE='#454347'
-c=canvas.Canvas(str(OUT),pagesize=(W,H),invariant=1);c.setTitle('Morph / Screens & Gestures - gui2d28');c.setAuthor('OP-XY CFW DEV')
+c=canvas.Canvas(str(OUT),pagesize=(W,H),invariant=1);c.setTitle('Morph 1.4.0 / Screens & Gestures');c.setAuthor('OP-XY CFW DEV')
 page=0; records=[]
 def text(x,y,s,size=11,bold=False,color=FG):
  c.setFillColor(HexColor(color));c.setFont('LSB' if bold else 'LS',size);c.drawString(x,H-y-size*.82,s);records.append(s)
@@ -24,7 +24,7 @@ def start(title,sub):
  page+=1;c.setFillColor(HexColor(BG));c.rect(0,0,W,H,fill=1,stroke=0)
  text(34,24,'MORPH / SCREENS & GESTURES',9,True,MUT);text(34,49,title,29,True);para(34,88,774,sub,11);line(34,112,808,112)
 def end():
- line(34,559,808,559);text(34,573,'GUI2D28  /  Independent OP-XY reference  /  28 November 2026',8,color=MUT)
+ line(34,559,808,559);text(34,573,'MORPH 1.4.0  /  Independent OP-XY reference  /  5 December 2026',8,color=MUT)
  text(770,573,f'{page:02d} / 14',8,color=MUT);c.showPage()
 def screen(name,x,y,w,caption=None):
  h=w*220/480;c.drawImage(str(A/(name+'.png')),x,H-y-h,width=w,height=h)
@@ -172,7 +172,7 @@ screen('aux1_bypass',34,135,350,'BYPASS / red striping and a grey square; no tex
 card(34,333,350,111,'Read the sweep','In AUX, A is left and B is right. In the HUD, A is above B. The outer capsule appears only at the exact midpoint. Centre is the movement origin, not necessarily S.')
 para(34,469,350,'Excluded tracks stay at their current sound, including on return to S. Their A/B values remain capturable and editable.',11)
 text(424,139,'PHYSICAL ENCODER',9,True,MUT)
-para(424,164,384,'AUX M1 K4 is the recordable movement source. In the HUD, hold K4 and turn to sweep. Set its sensitivity with AUX M3 K3. New projects start at +100%. Companions from before gui2d15 open at 0%.',11)
+para(424,164,384,'AUX M1 K4 is the recordable movement source. In the HUD, hold K4 and turn to sweep. Set its sensitivity with AUX M3 K3. A new project starts at +100%. If a stored edit stops the sweep, turn K4 again to resume.',11)
 text(424,233,'ONBOARD PAD',9,True,MUT)
 para(424,258,384,'MORPH consumes the physical pad pitch bend. Incoming MIDI pitch bend keeps its stock route. After mute, bypass or another source takes over, release the pad before pressing again.',11)
 text(424,344,'MIDI MOVEMENT',9,True,MUT)
@@ -181,11 +181,11 @@ text(424,455,'WHICH SOURCE WINS?',9,True,MUT)
 para(424,480,384,'Physical movement or a new CC15 message can take over the pad. Pad/MIDI takeover holds off LFO and recorded movement. Manual BYPASS stays bypassed.',10)
 end()
 start('Keep your setup / projects & Manager','Save sounds and keep a known working setup before changing the installed instruments.')
-card(34,135,350,128,'Project + companion','Keep project.xy and its .oxy companion together. Song scenes keep A, B and LIVE. S follows the incoming patterns. Loading a project opens in BYPASS. Keep gui2d28 or later for companions saved with captures from different synth or filter models.')
-card(34,287,350,128,'Keep rollback copies','Keep a copy of the project and companion before changing versions. For gui2d23, use a v9 save with matching models and set Transition to 2 bars or less. Mixed-model saves require gui2d28 or later.')
-para(34,444,350,'Guide edition: gui2d28. Screen examples come from the current renderer with illustrative values and a substitute preview font. The sweep and grid examples include several positions. The grey marker represents accepted control writes.',10)
+card(34,135,350,128,'Project + companion','Keep project.xy and its .oxy companion together. Song scenes keep A, B and LIVE. S follows the incoming patterns. Loading a project opens in BYPASS. Morph 1.4.0 reads earlier companions and preserves captures from different synth or filter models.')
+card(34,287,350,128,'Keep rollback copies','Keep a copy of the project and companion before changing versions. If you return to an older build, restore its backup too. An older build may not understand newer captures or transition settings.')
+para(34,444,350,'Morph 1.4.0. Screen examples come from the current renderer with illustrative values and a substitute preview font. The sweep and grid examples include several positions. The grey marker represents accepted control writes.',10)
 text(424,139,'UPDATE MORPH',9,True,MUT)
-para(424,164,384,'In TE Builder, import the native Morph ZIP under File. Select the receiving XY and choose gui2d28 in Available. Queue the update, build, then stage the reviewed package.',11)
+para(424,164,384,'In TE Builder, import Morph-1.4.0.zip under File. Select the receiving XY and choose Morph 1.4.0 in Available. Queue the update, build, then stage the reviewed package.',11)
 text(424,278,'REMOVE A MACHINE',9,True,MUT)
 para(424,303,384,'Select its row in Installed setup, then Remove selected installed machines. Keep selected installed machines reverses the selection; Clear changes cancels pending edits.',11)
 para(424,386,384,'Calculate, build and review before staging. Projects and presets remain, but projects using a removed machine need it reinstalled.',11)

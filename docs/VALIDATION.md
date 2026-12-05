@@ -1,5 +1,11 @@
 # Validation and accepted state
 
+## Morph 1.4.0 on API 1.40
+
+The regression reproduced the failed LIVE sweep on the previous API 1.40 controller. The port passes the same recovery cases on the v12 SDK, with one and eight routed tracks, stopped and playing transport, and immediate and timed movement. A stored edit during either readback triggers one resend. A persistent mismatch waits for an unmuted AUX, held K4 or shifted-grid sweep turn. A failed read and an interrupted BYPASS return retain their own recovery behavior.
+
+The v12 tests also cover setting S from LIVE, a fresh automation value taking over after a HUD turn, song scene changes and the guarded store receipts. The full host suite passed 14 machine programs, two platform integration programs and the artwork checks. The eight-track fixture peaked at 16 writes per tick.
+
 ## Integration v12 on Open-XY API 1.40
 
 Eren reported a functional pass on OP-XY for the combined machine and SDK. The held M1 HUD seeds an unset A or B from S, and the first ordinary knob turn edits the selected endpoint. The host suite checks this behavior alongside stock menu ownership, song scene changes and project recall. Hardware CPU measurements and independent Windows x86-64 release verification remain pending.
