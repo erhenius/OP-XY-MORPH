@@ -72,7 +72,7 @@ inline void aux_phrases(Frame& f) {
  const u32 routes=static_cast<u32>(opxy::control::from_control(5u));
  const u32 map=static_cast<u32>(opxy::control::from_control(phrases::display_map_word));
  for(u32 track=0;track<8u;++track){
-  const u32 glyph=ui::phrase0+5u*track+phrases::get(map,track);
+  const u32 glyph=ui::phrase_icon(track,phrases::get(map,track));
   const i32 center=162+32*static_cast<i32>(track);
   node(f,glyph,center,128,1024,(routes&(1u<<track))?2u:0u,d::fill_and_stroke);
  }

@@ -156,7 +156,10 @@ const opxy::u32 randomPlot=244u;
 const opxy::u32 timePlot=245u;
 const opxy::u32 adjustMark=246u;
 const opxy::u32 randomMark=247u;
-const opxy::u32 curveFrame=248u, timeRamp=249u, nodes=258u;
+const opxy::u32 curveFrame=248u, timeRamp=249u, phraseExtra=258u, nodes=282u;
+inline opxy::u32 phrase_icon(opxy::u32 track,opxy::u32 mode) {
+ return mode<5u ? phrase0+5u*track+mode : phraseExtra+3u*track+mode-5u;
+}
 const opxy::u32 icons0[]={132u,133u,134u,135u,136u,137u,138u};
 const opxy::u32 icons1[]={139u,140u,141u};
 const opxy::u32 icons2[]={142u,143u,144u,145u,146u,147u};

@@ -1,3 +1,7 @@
+# Morph 1.5.0-rc1
+
+Three new AUX M2 Shift phrases and matching track icons: Random, Zigzag and Jitter. Existing phrase IDs and the project layout are preserved. Projects saved with a new phrase require this version or later.
+
 # Morph 1.4.0
 
 Recover a LIVE sweep after a stored edit during either readback. A persistent mismatch waits for a new sweep turn. A HUD turn during playback holds its position until the recorded movement value changes.

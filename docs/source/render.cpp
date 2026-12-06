@@ -3,8 +3,8 @@
 using namespace morphcapture;
 static i32 words[16]={};static hud::Snapshot scene={};
 extern "C" i32 sdk_control_display(u32 n){return n<16?words[n]:0;}
-extern "C" bool sdk_morph_hud_snapshot_read(u32,hud::Snapshot* out){*out=scene;return true;}
-extern "C" bool sdk_morph_hud_retain_frame(u32){return false;}
+static const hud::Source preview_source={[](u32,hud::Snapshot& out){out=scene;return true;},
+                                         [](u32){return false;}};
 void output(const char* name,Frame& f){
  std::printf("{\"name\":\"%s\",\"nodes\":[",name);
  for(u32 i=0;i<Frame::node_count;++i){const auto& n=f.nodes[i];std::printf("%s[%d,%d,%d,%d,%d,%u,%u]",i?",":"",n.x,n.y,n.scale,n.cos,n.sin,n.shade,n.paint);}
@@ -13,7 +13,7 @@ void output(const char* name,Frame& f){
 }
 int main(){
  Frame f={};DisplayState state={};d::Input in={};in.elapsed=17;
- scene.abi=hud::kSnapshotABI;scene.captured_a=scene.captured_b=scene.start_ready=1;scene.m1.dual=1;scene.mode=1;scene.travel=0;
+ display_reset(state);hud::source=&preview_source;scene.captured_a=scene.captured_b=scene.start_ready=1;scene.m1.dual=1;scene.mode=1;scene.travel=0;
  for(u32 k=0;k<4;++k){scene.m1.primary[k]=k;scene.m1.alternate[k]=k+4;}
  for(u32 k=0;k<26;++k){scene.a[k]=0x30000000;scene.b[k]=0x50000000;scene.s[k]=scene.current[k]=0x40000000;}
  scene.a[8]=0x10000000;scene.a[14]=0x20000000;scene.a[15]=0x40000000;scene.a[17]=0x60000000;
@@ -22,7 +22,7 @@ int main(){
  words[4]=1;display(state,in,f);output("aux1_live",f);words[3]=0;display(state,in,f);output("aux1_bypass",f);
  words[4]=2;words[6]=0;display(state,in,f);output("aux2",f);words[6]=1;display(state,in,f);output("aux2_bank",f);
  words[4]=phrases::display_page;
- words[phrases::display_map_word]=(1<<3)|(2<<6)|(3<<9)|(4<<12)|(1<<18)|(3<<21);
+ words[phrases::display_map_word]=(1<<3)|(2<<6)|(3<<9)|(4<<12)|(5<<15)|(6<<18)|(7<<21);
  words[6]=0;display(state,in,f);output("aux_phrase",f);
  words[6]=1;display(state,in,f);output("aux_phrase_bank",f);
  grid::Settings config;config.reset();config.time=3;config.fan=10;

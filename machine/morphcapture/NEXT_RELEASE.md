@@ -1,3 +1,7 @@
+# Morph 1.5.0-rc1
+
+On AUX M2, hold Shift and turn an encoder past Accent to select Random, Zigzag or Jitter on that track. Each has a dedicated icon. See the included quick reference for the sweep shapes and project compatibility.
+
 # Morph 1.4.0
 
 A LIVE sweep now retries once if a stored value changes during readback. If it changes again, a fresh AUX or HUD sweep turn resumes movement. A recorded movement value takes over from a HUD turn when it next changes.

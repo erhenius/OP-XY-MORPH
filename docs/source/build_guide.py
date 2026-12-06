@@ -10,7 +10,7 @@ R=Path(__file__).resolve().parent; A=R/'assets'; OUT=R.parent/'Morph-Quick-Refer
 pdfmetrics.registerFont(TTFont('LS','/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf'))
 pdfmetrics.registerFont(TTFont('LSB','/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf'))
 W,H=842,595;BG='#121011';FG='#eeeeee';MUT='#b3b3b5';LINE='#454347'
-c=canvas.Canvas(str(OUT),pagesize=(W,H),invariant=1);c.setTitle('Morph 1.4.0 / Screens & Gestures');c.setAuthor('OP-XY CFW DEV')
+c=canvas.Canvas(str(OUT),pagesize=(W,H),invariant=1);c.setTitle('Morph 1.5.0-rc1 / Screens & Gestures');c.setAuthor('OP-XY CFW DEV')
 page=0; records=[]
 def text(x,y,s,size=11,bold=False,color=FG):
  c.setFillColor(HexColor(color));c.setFont('LSB' if bold else 'LS',size);c.drawString(x,H-y-size*.82,s);records.append(s)
@@ -24,7 +24,7 @@ def start(title,sub):
  page+=1;c.setFillColor(HexColor(BG));c.rect(0,0,W,H,fill=1,stroke=0)
  text(34,24,'MORPH / SCREENS & GESTURES',9,True,MUT);text(34,49,title,29,True);para(34,88,774,sub,11);line(34,112,808,112)
 def end():
- line(34,559,808,559);text(34,573,'MORPH 1.4.0  /  Independent OP-XY reference  /  5 December 2026',8,color=MUT)
+ line(34,559,808,559);text(34,573,'MORPH 1.5.0-rc1  /  Independent OP-XY reference  /  6 December 2026',8,color=MUT)
  text(770,573,f'{page:02d} / 14',8,color=MUT);c.showPage()
 def screen(name,x,y,w,caption=None):
  h=w*220/480;c.drawImage(str(A/(name+'.png')),x,H-y-h,width=w,height=h)
@@ -80,18 +80,21 @@ for y,args in zip([135,217,299,381],[(['M2'],'press','Open routing','Eight colum
 para(424,479,384,'LFO movement requires LIVE. Manual BYPASS stays bypassed. Start with slow modulation; fast modulation may sound stepped.',10,FG)
 end()
 start('AUX M2 / hold Shift','On the AUX M2 routing page, hold Shift to see the eight phrase symbols. K1–K4 edit the highlighted bank.')
-screen('aux_phrase',34,135,350,'Tracks 1–4 show Linear, Push, Pull and Stagger. Track 5 shows Accent. A dark tile means its route is off.')
-screen('aux_phrase_bank',34,338,350,'Click any encoder to select tracks 5–8. Turn in either direction to cycle through all five symbols. Release Shift to return to routing.')
-for y,(name,description) in zip([139,207,275,343,411],[
- ('Linear','The track follows sweep travel. This is the starting setting.'),
- ('Push','Moves early. At half travel from the center, the track is 65% of the way to the scene.'),
- ('Pull','Moves late. At half travel from the center, the track is 35% of the way to the scene.'),
- ('Stagger','The filter controls lead and the sends follow late. The envelopes follow sweep travel.'),
- ('Accent','The Tape send swells midway to the scene. Try it with audible tape processing.'),
+screen('aux_phrase',34,135,350,'Tracks 1–4 show Linear, Push, Pull and Stagger. Tracks 5–8 show Accent, Random, Zigzag and Jitter. A dark tile means its route is off.')
+screen('aux_phrase_bank',34,338,350,'Click any encoder to select tracks 5–8. Turn in either direction to cycle through all eight symbols. Release Shift to return to routing.')
+for y,(name,description) in zip(range(132,480,43),[
+ ('Linear','Follows sweep travel.'),
+ ('Push','Moves early. Half travel covers 65% of the distance.'),
+ ('Pull','Moves late. Half travel covers 35% of the distance.'),
+ ('Stagger','Filters lead, sends follow late and envelopes follow the sweep.'),
+ ('Accent','Tape send swells midway to the scene.'),
+ ('Random','Independent track positions jump every eight sweep steps. Bias toward the destination begins after 30% of center-to-scene travel.'),
+ ('Zigzag','Broad synchronized reversals narrow as the sweep approaches A or B.'),
+ ('Jitter','Short, frequent jumps of uneven height around the sweep point.'),
  ]):
- text(424,y,name,13,True)
- para(424,y+22,384,description,10)
-para(424,491,384,'Every phrase reaches the exact center and endpoints. Projects remember your choices. A/B preset slots carry the captured scenes.',10,FG)
+ text(424,y,name,12,True)
+ para(424,y+15,384,description,9)
+para(424,494,384,'All phrases reach A and B exactly. Hold the sweep still to hold the sound. Random can scatter tracks at the center. Projects remember the choice on each track.',10,FG)
 end()
 start('M3 / sensitivity & transition','Set how the pad and the HUD encoder respond. K4 selects the time Morph takes to follow a movement command.')
 screen('aux3',34,135,350,'AUX M3 / Light Touch, high pad and encoder sensitivity, quarter-note transition.')
@@ -181,11 +184,11 @@ text(424,455,'WHICH SOURCE WINS?',9,True,MUT)
 para(424,480,384,'Physical movement or a new CC15 message can take over the pad. Pad/MIDI takeover holds off LFO and recorded movement. Manual BYPASS stays bypassed.',10)
 end()
 start('Keep your setup / projects & Manager','Save sounds and keep a known working setup before changing the installed instruments.')
-card(34,135,350,128,'Project + companion','Keep project.xy and its .oxy companion together. Song scenes keep A, B and LIVE. S follows the incoming patterns. Loading a project opens in BYPASS. Morph 1.4.0 reads earlier companions and preserves captures from different synth or filter models.')
+card(34,135,350,128,'Project + companion','Keep project.xy and its .oxy companion together. Song scenes keep A, B and LIVE. S follows the incoming patterns. Loading a project opens in BYPASS. Morph 1.5.0-rc1 reads earlier companions and preserves captures from different synth or filter models.')
 card(34,287,350,128,'Keep rollback copies','Keep a copy of the project and companion before changing versions. If you return to an older build, restore its backup too. An older build may not understand newer captures or transition settings.')
-para(34,444,350,'Morph 1.4.0. Screen examples come from the current renderer with illustrative values and a substitute preview font. The sweep and grid examples include several positions. The grey marker represents accepted control writes.',10)
+para(34,444,350,'Morph 1.5.0-rc1. Screen examples come from the current renderer with illustrative values and a substitute preview font. The sweep and grid examples include several positions. The grey marker represents accepted control writes.',10)
 text(424,139,'UPDATE MORPH',9,True,MUT)
-para(424,164,384,'In TE Builder, import Morph-1.4.0.zip under File. Select the receiving XY and choose Morph 1.4.0 in Available. Queue the update, build, then stage the reviewed package.',11)
+para(424,164,384,'In TE Builder, import Morph-1.5.0-rc1.zip under File. Select the receiving XY and choose Morph 1.5.0-rc1 in Available. Queue the update, build, then stage the reviewed package.',11)
 text(424,278,'REMOVE A MACHINE',9,True,MUT)
 para(424,303,384,'Select its row in Installed setup, then Remove selected installed machines. Keep selected installed machines reverses the selection; Clear changes cancels pending edits.',11)
 para(424,386,384,'Calculate, build and review before staging. Projects and presets remain, but projects using a removed machine need it reinstalled.',11)

@@ -58,18 +58,18 @@ int main(){
  in.track=11;for(u32 page=1;page<=3;++page)for(u32 mode=0;mode<2;++mode)for(u32 slot=0;slot<16;++slot){words[4]=page;words[3]=mode<<4;words[8]=slot<<4;display(state,in,frame);require(d::valid(frame),"AUX page invalid");}
 
  // Check both M2 layouts and all glyphs against the real renderer.
- for(u32 bank=0;bank<2;++bank)for(u32 mode=0;mode<5;++mode){
+ for(u32 bank=0;bank<2;++bank)for(u32 mode=0;mode<8;++mode){
   words[6]=bank;words[5]=0x55;words[4]=2;display(state,in,frame);
   const Frame routing=frame;
-  u32 map=0;for(u32 t=0;t<8;++t)map|=((mode+t)%5)<<(3*t);
+  u32 map=0;for(u32 t=0;t<8;++t)map|=((mode+t)%8)<<(3*t);
   words[phrases::display_map_word]=map;words[4]=phrases::display_page;display(state,in,frame);
   require(d::valid(frame),"Invalid phrase frame");
   require(!std::memcmp(routing.texts,frame.texts,sizeof(frame.texts)),"Holding Shift changed a routing label");
   for(u32 n=0;n<ui::phrase0;++n)
    require(!std::memcmp(&routing.nodes[n],&frame.nodes[n],sizeof(frame.nodes[n])),"Phrase screen moved an M2 element");
-  for(u32 t=0;t<8;++t)for(u32 g=0;g<5;++g){
-   const auto& icon=frame.nodes[ui::phrase0+5*t+g];
-   if(g==(t+mode)%5){
+  for(u32 t=0;t<8;++t)for(u32 g=0;g<8;++g){
+   const auto& icon=frame.nodes[ui::phrase_icon(t,g)];
+   if(g==(t+mode)%8){
     require(icon.x==static_cast<i32>(162+32*t)*1024 && icon.y==128*1024,"Phrase icon outside its cell");
     require(icon.shade==(t%2?0u:2u),"Phrase icon lacks tile contrast");
    }else require(icon.x==640*1024,"A second phrase icon is visible");

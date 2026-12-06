@@ -1,4 +1,4 @@
-# Morph 1.4.0 quick reference
+# Morph 1.5.0-rc1 quick reference for SDK 1.40
 
 ## AUX M1
 
@@ -25,7 +25,7 @@ Turn K1–K4 right to route a track, left to exclude it. Press any encoder to sw
 
 ### AUX M2 / hold Shift
 
-On AUX M2, hold Shift to see the phrase symbols. Turn K1–K4 to choose a phrase for the highlighted group of four tracks; all eight symbols are visible. Clockwise cycles through Linear, Push, Pull, Stagger and Accent, then back to Linear. Counterclockwise reverses the order. Click any encoder to change bank. Release Shift to return to routing.
+On AUX M2, hold Shift to see the phrase symbols. Turn K1–K4 to choose a phrase for the highlighted group of four tracks; all eight symbols are visible. Clockwise cycles through Linear, Push, Pull, Stagger, Accent, Random, Zigzag and Jitter, then back to Linear. Counterclockwise reverses the order. Click any encoder to change bank. Release Shift to return to routing.
 
 | Phrase | Sound on the way from center to A or B |
 | --- | --- |
@@ -34,8 +34,13 @@ On AUX M2, hold Shift to see the phrase symbols. Turn K1–K4 to choose a phrase
 | Pull | Moves late. Half travel covers 35% of the distance. |
 | Stagger | Filter controls move early, sends late and envelopes follow the sweep. |
 | Accent | Tape send swells at half travel. An audible tape effect makes it easier to hear. |
+| Random | Each track draws a position anywhere between A and B. A draw holds for eight sweep steps. The first 30% from center in either direction is unbiased. Beyond it, the draws progressively converge on that scene. |
+| Zigzag | Tracks share a broad forward-and-back motion around the sweep. The reversals narrow toward A and B. |
+| Jitter | Small, rapid reversals around the sweep point. The uneven jumps narrow toward A and B. |
 
-All phrases reach the same center and captured endpoints. Phrase assignments are stored per project. The portable A/B preset slots keep their existing scene format.
+All eight phrases land exactly on A and B. Holding the sweep still holds the current sound. Random can spread tracks at the center. BYPASS still returns each routed track to S. Keep a project backup for Morph 1.4.0 before saving one of the new phrase choices.
+
+Phrase assignments are stored per project. The portable A/B preset slots keep their existing scene format.
 
 ## AUX M3
 

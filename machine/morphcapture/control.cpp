@@ -89,6 +89,8 @@ struct Performance {
  u32 owner,slot,row,col,notice,remaining,seed,elapsed_to_random,fade,tx_fade,fade_tracks;
  u32 bypass_tap_us,bypass_tap_track;
  i32 position,audible,submitted_position;
+ u32 phrase_draw;
+ signed char phrase_position[kTracks]; // frozen for send and both verify passes
  bool creative,track_only,edit_low,aux_flip,returning,awaiting_feedback,timed_transaction;
  bool retried_readback;
 };
@@ -925,12 +927,15 @@ inline i32 endpoint(const ControlState& s,u32 track,u32 index,phrases::Mode phra
  const u32 group=song::group(index);
  const i32 start=group && !(song_state.allowed[song::origin][track]&group)?
      s.base[track][index]:s.origin[track][index];
- if(!s.transaction_travel)return start;
- const u32 side=s.transaction_travel>0?1u:0u;
+ const i32 travel=phrase>=phrases::random?perf.phrase_position[track]:s.transaction_travel;
+ if(!travel)return start;
+ const u32 side=travel>0?1u:0u;
  const i32 end=scene_value(s,side,track,index);
  const auto& weights=s.transaction_weights;
  const u32 slot=phrase==phrases::linear?0u:slots[index];
- const u32 fraction=phrase==phrases::linear?weights.straight:phrases::fraction(weights,phrase,slot);
+ const u32 fraction=phrase>=phrases::random?
+     phrases::weights(static_cast<u32>(travel<0?-travel:travel),false).straight:
+     phrases::fraction(weights,phrase,slot);
  const bool stepped=index<8u?discrete[track][index]>=2u:index>=26u && shift_choices[track][index-26u]>=2u;
  const i32 value=stepped && perf.timed_transaction?(fraction>=0x40000000u?end:start):opxy::morph::interpolate(start,end,fraction);
  if(phrase==phrases::accent && slot==phrases::tape_send && weights.swell)
@@ -963,9 +968,14 @@ inline bool begin_edit(ControlState& s,const ctrl::Input& in,u32 tracks){
  return true;
 }
 inline bool phrase_target_changed(const ControlState& s) {
- return s.transaction_phrases!=s.phrase_map && s.transaction_travel==s.travel &&
-        s.travel!=0 && s.travel<static_cast<i32>(kFull) && s.travel> -static_cast<i32>(kFull) &&
-        phrases::changed_on_routes(s.transaction_phrases,s.phrase_map,s.active_tracks);
+ if(s.transaction_phrases==s.phrase_map || s.transaction_travel!=s.travel ||
+    s.travel<=-static_cast<i32>(kFull) || s.travel>=static_cast<i32>(kFull))return false;
+ if(s.travel)return phrases::changed_on_routes(s.transaction_phrases,s.phrase_map,s.active_tracks);
+ // Only Random can move a track away from its origin at center.
+ for(u32 t=0;t<kTracks;++t)if(s.active_tracks&(1u<<t)){
+  if((phrases::get(s.transaction_phrases,t)==phrases::random)!=(phrases::get(s.phrase_map,t)==phrases::random))return true;
+ }
+ return false;
 }
 
 // Freeze once per target. Keep setup out of the many movement call sites.
@@ -979,8 +989,20 @@ static __attribute__((noinline)) void schedule(ControlState& s,const ctrl::Input
  if(cut_return){s.mode=0u;s.travel=0;perf.awaiting_feedback=false;}
  if(cut_return || !perf.settings.time){perf.position=s.travel;perf.fade=128;}
  perf.timed_transaction=!cut_return && perf.settings.time!=0;perf.tx_fade=perf.fade;
+ if(phrases::band(s.transaction_travel)!=phrases::band(perf.position) || !perf.phrase_draw){
+  if(!perf.phrase_draw)perf.phrase_draw=perf.elapsed_to_random|1u;
+  grid::random_in(perf.phrase_draw,0,127);
+ }
  s.transaction_travel=perf.position;
  s.transaction_phrases=s.phrase_map;
+ if(!bypass && s.phrase_map){
+  for(u32 t=0;t<kTracks;++t){
+   const auto mode=phrases::get(s.phrase_map,t);
+   if(mode>=phrases::random)perf.phrase_position[t]=static_cast<signed char>(
+       mode==phrases::random?phrases::random_position(perf.position,t,perf.phrase_draw):
+                             phrases::oscillating_position(mode,perf.position));
+  }
+ }
  const u32 steps=static_cast<u32>(s.transaction_travel<0?-s.transaction_travel:s.transaction_travel);
  s.transaction_weights=phrases::weights(steps,!bypass && s.transaction_phrases!=0u);
  perf.retried_readback=false;

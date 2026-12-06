@@ -1,5 +1,13 @@
 # Validation and accepted state
 
+## AUX M2 Shift phrases on SDK 1.17 and 1.40
+
+Eren reported that Random, Zigzag and Jitter worked well on XY2 with the SDK 1.17 Sweep2 build. The public 1.17 machine ZIP is byte-for-byte identical to the one in that test kit. Its SHA-256 is `8c5daa686da141bdadb9ee52677a9894b5db6b3e7695be5311128cb9423e04a0`.
+
+On 1.17, 13 host programs passed, including menu selection in both banks, display glyphs, project recall, Random’s center region and 30% bias threshold, both endpoints, and the relative width and frequency of Zigzag and Jitter. Composing all 225 content files against the reference collection changed only the Morph panel artwork.
+
+The API 1.40 implementation has separate host coverage for the same phrase behavior. The OP-XY acceptance above applies to the 1.17 build.
+
 ## Morph 1.4.0 on API 1.40
 
 The regression reproduced the failed LIVE sweep on the previous API 1.40 controller. The port passes the same recovery cases on the v12 SDK, with one and eight routed tracks, stopped and playing transport, and immediate and timed movement. A stored edit during either readback triggers one resend. A persistent mismatch waits for an unmuted AUX, held K4 or shifted-grid sweep turn. A failed read and an interrupted BYPASS return retain their own recovery behavior.

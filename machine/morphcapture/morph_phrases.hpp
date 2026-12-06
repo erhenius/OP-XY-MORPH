@@ -6,7 +6,7 @@ namespace morphcapture { namespace phrases {
 using opxy::u32;
 using opxy::i32;
 
-enum Mode : u32 { linear, push, pull, stagger, accent };
+enum Mode : u32 { linear, push, pull, stagger, accent, random, zigzag, jitter };
 constexpr u32 full = 64u;
 constexpr u32 max_q31 = 0x7fffffffu;
 constexpr u32 display_page = 5u;
@@ -15,23 +15,20 @@ constexpr u32 tape_send = 21u;
 
 inline Mode get(u32 map, u32 track) {
     const u32 id = (map >> (3u * track)) & 7u;
-    return id <= accent ? static_cast<Mode>(id) : linear;
+    return static_cast<Mode>(id);
 }
 
 inline u32 step(u32 map, u32 track, i32 direction) {
     const u32 shift = 3u * track;
     if (!direction) return map;
     const u32 id = get(map, track);
-    const u32 next = direction > 0 ? (id == accent ? linear : id + 1u)
-                                   : (id == linear ? accent : id - 1u);
+    const u32 next = direction > 0 ? (id == jitter ? linear : id + 1u)
+                                   : (id == linear ? jitter : id - 1u);
     return (map & ~(7u << shift)) | (next << shift);
 }
 
 inline bool valid(u32 map) {
-    if (map >> 24u) return false;
-    for (u32 track = 0; track < 8u; ++track)
-        if (((map >> (3u * track)) & 7u) > accent) return false;
-    return true;
+    return (map >> 24u) == 0;
 }
 
 inline bool changed_on_routes(u32 old_map, u32 new_map, u32 routes) {
@@ -42,6 +39,37 @@ inline bool changed_on_routes(u32 old_map, u32 new_map, u32 routes) {
         routes >>= 1u;
     }
     return false;
+}
+
+// A draw lasts eight sweep steps. Keep the center inside a single band.
+inline u32 band(i32 travel) { return static_cast<u32>(travel + 68) / 8u; }
+
+inline i32 random_position(i32 travel, u32 track, u32 draw) {
+    // An odd stride and reversible xor shifts permute 128 positions. The
+    // eight tracks get distinct draws before convergence rounds them together.
+    u32 pick = (track * ((draw >> 8u) | 1u) + draw) & 127u;
+    pick ^= pick >> 3u;
+    pick = (pick * 45u) & 127u;
+    pick ^= pick >> 4u;
+    const i32 neutral = static_cast<i32>(pick) - (pick < 64u ? 64 : 63);
+    const i32 distance = travel < 0 ? -travel : travel;
+    const i32 bias = distance * 100 - 30 * static_cast<i32>(full);
+    if (bias <= 0) return neutral;
+    const i32 end = travel < 0 ? -64 : 64;
+    return neutral + (end - neutral) * bias / (70 * static_cast<i32>(full));
+}
+
+inline i32 oscillating_position(Mode mode, i32 travel) {
+    const i32 distance = travel < 0 ? -travel : travel;
+    if (!distance) return 0;
+    const i32 phase = distance % 16;
+    // Zigzag covers a full triangle in 16 steps. Jitter flips every step
+    // with an uneven height and remains within five steps of the sweep.
+    const i32 jitter_cycle[8] = {-3, 4, -3, 5, -4, 3, -5, 2};
+    const i32 triangle = phase < 4 ? phase : phase < 12 ? 8 - phase : phase - 16;
+    const i32 offset = mode == zigzag ? 4 * triangle : jitter_cycle[distance % 8];
+    const i32 shaped = distance + offset * (64 - distance) / 64;
+    return travel < 0 ? -shaped : shaped;
 }
 
 struct Weights {

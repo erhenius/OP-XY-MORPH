@@ -14,11 +14,26 @@ Morph is a custom OP-XY machine that captures **A and B scenes across all eight 
 
 AUX is Morph's home for capture, routing, pad settings and transition time. Hold a selected instrument track to open its **Morph HUD**, where you can inspect and edit the captured scenes beside the sound controls.
 
-**Morph 1.4.0** · Open-XY API **1.40** · stock OS **1.2.1**
+## AUX M2 sweep phrases
 
-This release fixes a LIVE sweep that could get stuck when a stored parameter changed during readback. Morph retries the target once. If the value changes again, a fresh K4 sweep on AUX or either instrument HUD resumes movement. During playback, a manual HUD sweep holds until the recorded movement value changes.
+On AUX M2, hold **Shift** and turn K1–K4 to choose a phrase for each track in the highlighted bank. Click any encoder while holding Shift to switch between tracks 1–4 and 5–8. Turn clockwise past Accent to reach the three new phrases.
 
-[Download Morph 1.4.0](release/Morph-1.4.0.zip)
+![Morph AUX M2 with tracks 5–8 selected, showing Accent, Random, Zigzag and Jitter from left to right](docs/source/assets/aux_phrase_bank.png)
+
+| Phrase | What you hear as you sweep |
+| --- | --- |
+| **Random** | Each track draws its own position between A and B. The first 30% of travel from center toward either scene is unbiased. Beyond that point, new draws lean progressively toward that scene. |
+| **Zigzag** | Tracks using Zigzag reverse together in broad strokes. The swings narrow as you approach A or B. |
+| **Jitter** | Short, frequent jumps of uneven height follow the sweep. The jumps narrow toward either end. |
+
+Hold the sweep still to hold the sound. All three phrases land exactly on A and B. A project remembers each track’s phrase.
+
+### Downloads for stock OS 1.2.1
+
+| SDK in your build | Morph bundle | Phrase validation |
+| --- | --- | --- |
+| Open-XY **1.17** | [1.5.0-rc2 for SDK 1.17](release/Morph-1.5.0-rc2-SDK1.17.zip) | Passed Eren’s OP-XY hardware test on XY2 with the Sweep2 collection. |
+| Open-XY **1.40** | [1.5.0-rc1 for SDK 1.40](release/Morph-1.5.0-rc1.zip) | Passed the host controller and display tests. Hardware feedback for the new phrases is from the 1.17 build. |
 
 ### Playing across song scenes
 
@@ -59,7 +74,7 @@ This 12-second loop uses the gui2d16 renderer with scripted inputs and a substit
 ### AUX: capture, route and perform
 
 - **M1 — capture & sweep.** Capture A and B, set the return snapshot S, move towards either scene, and switch LIVE/BYPASS.
-- **M2 — track routing.** Include or exclude each instrument track. Capture still includes all eight tracks; routing controls which ones Morph changes.
+- **M2 — track routing.** Include or exclude each instrument track. Hold Shift to set each track’s phrase. Capture still includes all eight tracks.
 - **M3 — performance settings.** Set the pad response, HUD sensitivity and transition time. Hold Shift to adjust Fan spread, Limits, Random delta and timing.
 - **M4 — stock LFO.** Modulate Morph's movement control using the normal LFO interface. LIVE must be enabled.
 
@@ -99,7 +114,7 @@ Press **K3** on AUX M1 to set S explicitly. In BYPASS, S follows stored instrume
 | **Recording** | While playing, hold RECORD and turn AUX M1 K4. Only this physical AUX encoder movement is recorded as Morph automation. |
 | **Erase automation** | Hold BAR, then press M2 on Morph AUX. This clears all parameter locks in that AUX pattern, retaining notes and other tracks. |
 | **A/B presets** | On the M1 Shift HUD, turn K1 to select 01–16. K1+K2 loads and K2+K3 saves the selected scope. Track saves preserve the other seven tracks in the file. Both gestures work in LIVE. |
-| **Project persistence** | Keep the `.xy` project and its `.oxy` companion together. Loading a project starts in BYPASS. Morph 1.4.0 reads companion versions 1–11 and writes v11 when model-specific defaults need saving. Keep a project backup for use with earlier firmware. |
+| **Project persistence** | Keep the `.xy` project and its `.oxy` companion together. Loading a project starts in BYPASS. API 1.40 reads companion versions 1–11 and uses v11 for model-specific defaults. The API 1.17 Sweep2 build reads through v10. Keep a project backup for use with earlier firmware. |
 
 Double-click K4 on AUX M1 or the ordinary instrument HUD to return immediately to S. In the shifted HUD, repeat the K3+K4 bypass chord. The next sweep uses your selected Transition time.
 
