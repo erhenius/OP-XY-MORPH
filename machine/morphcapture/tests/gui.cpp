@@ -76,6 +76,13 @@ int main(){
   }
  }
  words[4]=3;
+ const u32 pad_modes[]={1u,5u,1u,4u};
+ for(u32 pad : pad_modes){
+  words[7]=pad;display(state,in,frame);
+  const bool elastic=pad==5u;
+  require(frame.nodes[ui::envelopeScene0].x==(elastic?30:640)*1024,"Wrong left Elastic dot");
+  require(frame.nodes[ui::envelopeScene1].x==(elastic?90:640)*1024,"Wrong right Elastic dot");
+ }
  for(int level=0;level<80;++level){
   words[7]=(level<<20)|(191<<8);display(state,in,frame);
   const auto& y=frame.nodes[ui::hudVector];const auto& x=frame.nodes[ui::vector];

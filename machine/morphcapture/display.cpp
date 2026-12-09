@@ -105,7 +105,11 @@ inline void aux(Frame& f,DisplayState& s){
  const u32 pad=static_cast<u32>(opxy::control::from_control(7u));
  node(f,ui::pill,60,44);node(f,(pad&1u)?ui::modeMorph:ui::notes,60,44,1024,icon_shade(s,0),d::fill_and_stroke);
  if(pad&1u){node(f,ui::modeMorphB,60,44,1024,icon_shade(s,0),d::stroke);node(f,ui::modeMorphPixel,60,44,1024,icon_shade(s,0),d::fill_and_stroke);node(f,ui::modeMorphSquare,60,44);}
- if((pad&5u)==5u){node(f,ui::circleA,41,44,160,1,d::stroke);node(f,ui::circleB,79,44,160,1,d::stroke);}
+ // These filled dots paint above the pill in the retained SVG.
+ if((pad&5u)==5u){
+  node(f,ui::envelopeScene0,30,44,1024,0,d::fill_and_stroke);
+  node(f,ui::envelopeScene1,90,44,1024,0,d::fill_and_stroke);
+ }
  node(f,ui::arrow,180,44,1024,icon_shade(s,1),d::stroke);
  node(f,ui::pair,300,44,1024,icon_shade(s,2),d::fill_and_stroke);node(f,ui::pairB,300,44,1024,icon_shade(s,2),d::stroke);
  node(f,ui::timing,420,44,1500,icon_shade(s,3),d::stroke);
