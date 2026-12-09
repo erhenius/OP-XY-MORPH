@@ -30,15 +30,19 @@ inline u32 curve(u32 x,u32 mode){
 struct Rate {
  i32 target,direction;u32 remainder;bool armed,owns;
  void reset(i32 current=0){target=current;direction=0;remainder=0;armed=false;owns=false;}
- void tick(i32 pressure,u32 elapsed,i32 current,bool allowed,bool takeover,i32 sensitivity=0,u32 response=1u) {
+ void tick(i32 pressure,u32 elapsed,i32 current,bool allowed,bool takeover,i32 sensitivity=0,u32 response=1u,bool elastic=false) {
   if(!allowed || takeover){reset(current);return;}
-  if(!pressure){armed=true;direction=0;remainder=0;return;}
+  if(!pressure){if(elastic && owns)target=0;armed=true;direction=0;remainder=0;return;}
   if(!armed)return;
   const i32 sign=pressure<0?-1:1;
   if(!owns){target=current;owns=true;}
   if(sign!=direction){remainder=0;direction=sign;}
   // Native calibration is bounded to +/-8191. Clamp before negation.
   pressure=pressure< -8191?-8191:pressure>8191?8191:pressure;
+  if(elastic){
+   target=sign*static_cast<i32>((curve(static_cast<u32>(pressure<0?-pressure:pressure),response)*64u+4095u)/8191u);
+   return;
+  }
   if(sensitivity==201){target=sign*64;remainder=0;return;}
   const u32 magnitude=curve(static_cast<u32>(pressure<0?-pressure:pressure),response);
   // Full pressure: approximately 1.33 seconds A->B. Cap stalled GUI time.

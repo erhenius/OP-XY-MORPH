@@ -8,7 +8,7 @@ inline void reminder(Frame& f,i32 x,i32 y,bool memory) {
   txt(f,29,x+111,y,"2+3 SAVE",730);
  }
 }
-inline void grid_settings(u32 packed,grid::Settings& s){s.reset();(void)s.decode(packed);}
+inline void grid_settings(u32 packed,u32 layout,grid::Settings& s){s.reset();(void)s.decode(packed,layout>>11);}
 inline void digits(char* out,u32 value){number(out,static_cast<i32>(value));}
 inline u32 selection_ink(u32 feedback){
  const u32 kind=feedback&255u,ms=feedback>>8;
@@ -25,7 +25,7 @@ inline void performance_hud(Frame& f,const hud::Snapshot& s){
  const i32 mx=13,gx=204,top=60;
  const u32 slot=s.grid&15,row=(s.grid>>4)&3,col=(s.grid>>6)&3;
  const bool creative=(s.grid&256)!=0,track=(s.grid&512)!=0;
- grid::Settings cfg;grid_settings(s.settings,cfg);
+ grid::Settings cfg;grid_settings(s.settings,s.grid,cfg);
  node(f,ui::scopeChip,track?83:13,9,1024,1,d::fill_and_stroke);
  char track_label[]="TRACK 1";track_label[6]=static_cast<char>('1'+s.track);
  txt(f,track?30:25,21,22,"GLOBAL",770);
@@ -69,7 +69,7 @@ inline void m3_hint(Frame& f,i32 x,i32 y,bool short_form){
  reminder(f,short_form?x+8:x+131,short_form?y+18:y,true);
 }
 inline void performance_settings(Frame& f,const DisplayState& state,u32 packed,u32 grid_state,bool live){
- grid::Settings s;grid_settings(packed,s);
+ grid::Settings s;grid_settings(packed,grid_state,s);
  const u32 headers[]={ui::axis1,ui::axis0,ui::setting2,ui::timing};
  const char* labels[]={"FAN","LIMIT","RANDOM","TIME"};
  const u32 data[]={s.fan,(grid_state&1024u)?s.low:s.high,s.delta,s.time};
@@ -80,8 +80,8 @@ inline void performance_settings(Frame& f,const DisplayState& state,u32 packed,u
   node(f,headers[i],x,45,1460,icon_shade(state,i),d::stroke);
   txt(f,i,x-22,79,labels[i],790);
   node(f,ui::fanPlot+i,x,111);
-  char val[12]={};
-  if(i==3)txt(f,4+i,x-22,160,grid::duration_name(s.time),980);
+  char val[16]={};
+  if(i==3)txt(f,4+i,x-22,160,grid::duration_name(s.time,val),980);
   else{
    if(i==1){val[0]=(grid_state&1024u)?'L':'H';val[1]=' ';digits(val+2,data[i]);}
    else{val[0]='+';val[1]='/';val[2]='-';digits(val+3,data[i]);}

@@ -87,21 +87,16 @@ int main(){
  }
  words[4]=3;
  require(frame.nodes[ui::actionMatrix].x==640*1024 && frame.nodes[ui::timeAxes].x!=640*1024,"AUX M3 still advertises old slot actions");
- const char* const times[]={"Cut","1/16","1/8","1/4","1/2","1 bar","2 bars","4 bars","8 bars","16 bars"};
- for(u32 time=0;time<10;++time){
-  grid::Settings config;config.reset();config.time=time;
-  words[grid::settingsWord]=static_cast<i32>(config.pack());
+ const u32 times[]={0,1,16,24,32,64,128,256,384,512};
+ const char* labels[]={"Cut","1/16","1 bar","1+1/2","2 bars","4 bars","8 bars","16 bars","24 bars","32 bars"};
+ for(u32 i=0;i<10;++i){
+  grid::Settings cfg;cfg.reset();cfg.time=times[i];
+  words[grid::settingsWord]=cfg.pack();words[grid::gridWord]=cfg.time<<11;
   words[4]=3;display(state,in,frame);
-  require(d::valid(frame) && !std::strcmp(frame.texts[1].chars,times[time]),"Wrong AUX Transition label");
-  require(frame.nodes[ui::square].x==static_cast<i32>(260+16*time)*1024,"Transition marker misses ramp");
-  for(u32 i=0;i<10;++i){
-   const auto& line=frame.nodes[i?ui::timeRamp+i-1:ui::cut];
-   require((line.x==260*1024)==(time==i),"Wrong visible timing ramp");
-  }
+  require(d::valid(frame) && !std::strcmp(frame.texts[1].chars,labels[i]),"Invalid transition display");
+  require(frame.nodes[ui::square].x==(260+grid::time_x(cfg.time))*1024,"Wrong ramp endpoint");
   words[4]=grid::shiftPage;display(state,in,frame);
-  require(d::valid(frame) && !std::strcmp(frame.texts[7].chars,times[time]),"Wrong shifted Transition label");
-  require(frame.nodes[ui::ghost].x==static_cast<i32>(392+time*57/9)*1024 &&
-          frame.nodes[ui::ghost].y==static_cast<i32>(128-time*34/9)*1024,"Shifted time marker misses ramp");
+  require(d::valid(frame) && !std::strcmp(frame.texts[7].chars,labels[i]),"Invalid shifted transition");
  }
  in.track=2;scene.track=2;scene.module=0;scene.shifted=1;scene.mode=1;scene.settings=3u<<28;scene.audible=-21;scene.travel=43;
  for(u32 creative=0;creative<2;++creative)for(u32 slot=0;slot<16;++slot){

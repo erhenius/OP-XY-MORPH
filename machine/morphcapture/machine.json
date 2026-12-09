@@ -1,7 +1,9 @@
 {
   "schema": 1,
   "sdk": "1.40",
-  "sources": ["morph_project.cpp"],
+  "sources": [
+    "morph_project.cpp"
+  ],
   "kind": "synth",
-  "description": "Morph 1.5.0-rc1 captures A and B across eight instrument tracks and sweeps between them."
+  "description": "Morph 1.5.0-rc3 adds Elastic pressure control and a fine transition scale up to 32 bars."
 }

@@ -10,7 +10,7 @@ enum Group : u32 { All, Synth, Filter, Envelopes };
 enum Action : u32 { Limits, Fan, RandomA, RandomB };
 enum KeyAction : u32 { None, LoadApply, Save, Live, CaptureA, CaptureB, JumpA, JumpB, Scope, DoubleLive };
 enum Notice : u32 { Ready, Saved, Loaded, Partial, Applied, Busy, Empty, FileError, NoCapture, NoRoutes };
-constexpr i32 last_time = 9;
+constexpr i32 last_time = 512;
 enum { shiftPage = 6, settingsWord = 11, audibleWord = 12, gridWord = 13, feedbackWord = 14 };
 
 inline i32 bound(i32 n,i32 low,i32 high) { return n<low?low:n>high?high:n; }
@@ -19,20 +19,47 @@ inline u32 minval(u32 a,u32 b) { return a<b?a:b; }
 struct Settings {
     u32 fan, low, high, delta, time;
     void reset() { fan=20; low=0; high=99; delta=12; time=0; }
-    u32 pack() const { return fan | (low<<7) | (high<<14) | (delta<<21) | (time<<28); }
-    bool decode(u32 word) {
+    u32 pack() const { return fan | (low<<7) | (high<<14) | (delta<<21) | (time?0xf0000000u:0u); }
+    bool decode(u32 word,u32 fine=0) {
         Settings s={word&127,(word>>7)&127,(word>>14)&127,(word>>21)&127,word>>28};
+        if(s.time==15 && fine && fine<=last_time)s.time=fine;
+        else if(s.time<=9 && !fine)s.time=s.time?1u<<(s.time-1):0;
+        else return false;
         if(s.fan>99 || s.low>s.high || s.high>99 || s.delta>99 || s.time>last_time)return false;
         *this=s; return true;
     }
 };
-inline const char* duration_name(u32 id) {
-    static const char* const names[]={"Cut","1/16","1/8","1/4","1/2","1 bar","2 bars","4 bars","8 bars","16 bars"};
-    static_assert(sizeof(names)/sizeof(names[0])==last_time+1,"transition settings and labels must agree");
-    return names[id<=last_time?id:0];
+// Time is measured in sixteenths of a four-beat bar.
+inline const char* duration_name(u32 time,char (&label)[16]) {
+    if(!time)return "Cut";
+    char* out=label;
+    const u32 bars=time/16, part=time%16;
+    if(bars || !part){
+        if(bars>=10)*out++='0'+bars/10;
+        *out++='0'+bars%10;
+    }
+    if(part){
+        if(bars)*out++='+';
+        u32 n=part, den=16;
+        while(!(n&1)){n/=2;den/=2;}
+        if(n>=10)*out++='1';
+        *out++='0'+n%10; *out++='/';
+        if(den>=10)*out++='1';
+        *out++='0'+den%10;
+    }else{
+        *out++=' ';*out++='b';*out++='a';*out++='r';
+        if(bars!=1)*out++='s';
+    }
+    *out=0;return label;
+}
+inline i32 time_x(u32 time){
+    const u32 stops[]={0,16,32,64,128,256,384,512};
+    for(u32 i=1;i<8;++i)if(time<=stops[i])
+        return (i-1)*21+(time-stops[i-1])*21/(stops[i]-stops[i-1]);
+    return 147;
 }
 // elapsed_us is wall time, so slew works with a stopped sequencer too.
-// One quarter note is a full 128-step traversal at time setting 3.
+// Four sixteenths give a quarter-note traversal across all 128 steps.
 struct Clock {
     u32 bpm, time, quantum, remainder;
     void reset() { bpm=time=quantum=remainder=0; }
@@ -42,8 +69,8 @@ struct Clock {
         if(tempo!=bpm || setting!=time) {
             bpm=tempo;time=setting;
             const u32 beat=600000000u/static_cast<u32>(bound(static_cast<i32>(tempo),100,9990));
-            const u32 divisions=1u<<(10u-setting);
-            quantum=(beat+divisions/2u)/divisions;
+            // Split the product to keep 32-bar settings safe at low tempos.
+            quantum=(beat/512u)*setting+((beat%512u)*setting+256u)/512u;
             remainder=0;
         }
         const u32 total=minval(elapsed,128u*quantum)+remainder;

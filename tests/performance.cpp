@@ -4,21 +4,29 @@ int main(){
  grid::Clock clock={};
  for(u32 setting=1;setting<=9;++setting){
   clock.reset();u32 sum=0,step=1u<<(setting-1u);
-  for(u32 k=0;k<125*step;++k)sum+=clock.steps(1000,1200,setting);
+  for(u32 k=0;k<125*step;++k)sum+=clock.steps(1000,1200,step);
   assert(sum>=127 && sum<=128);
  }
  // One full sweep at 120 BPM takes 8, 16 and 32 seconds respectively.
  for(u32 setting=7;setting<=9;++setting){
   const u32 full_us=8000000u<<(setting-7);
   clock.reset();
-  assert(clock.steps(full_us-1,1200,setting)==127);
-  assert(clock.steps(1,0,setting)==1);
+  assert(clock.steps(full_us-1,1200,1u<<(setting-1))==127);
+  assert(clock.steps(1,0,1u<<(setting-1))==1);
   clock.reset();
-  assert(clock.steps(2*full_us,600,setting)==128);
+  assert(clock.steps(2*full_us,600,1u<<(setting-1))==128);
   grid::Settings original={},decoded={};
   original.reset();original.time=setting;
-  assert(decoded.decode(original.pack()) && decoded.time==setting);
+  assert(decoded.decode(original.pack(),setting) && decoded.time==setting);
  }
+ pad::Rate elastic={};elastic.reset(31);
+ elastic.tick(0,1000,31,true,false,0,1,true);
+ elastic.tick(-4096,1000,31,true,false,0,1,true);assert(elastic.target==-32);
+ elastic.tick(0,1000,-32,true,false,0,1,true);assert(elastic.target==0);
+ grid::Settings legacy;legacy.reset();
+ assert(legacy.decode((legacy.pack()&0x0fffffffu)|(5u<<28)) && legacy.time==16);
+ assert(legacy.decode((legacy.pack()&0x0fffffffu)|(9u<<28)) && legacy.time==256);
+ clock.reset();assert(clock.steps(64000000u,1200,512)==128);
  grid::Chord keys={};
  for(u32 n=0;n<4;++n){assert(keys.edge(n,true)==grid::None);assert(keys.edge(n,false)==grid::CaptureA+n);}
  for(u32 first=0;first<3;++first)for(u32 reverse=0;reverse<2;++reverse){
@@ -124,12 +132,12 @@ int main(){
  std::vector<u8> companion(kSavedBytes);u32 n=control_save(s,companion.data(),companion.size());
  assert(n==5696);u32 settings=perf.settings.pack(),layout=grid_word()&1023;
  control_load(s,companion.data(),n);tick();assert(perf.settings.pack()==settings && (grid_word()&1023)==layout);
- for(u32 time=7;time<=9;++time){
-  perf.settings.time=time;
+ for(u32 time:{7u,9u,384u,512u}){
+  pad_elastic=true;perf.settings.time=time;
   auto timed=companion;assert(control_save(s,timed.data(),timed.size())==n);
   control_load(s,timed.data(),n);assert(restored_pending);tick();
-  assert(perf.settings.time==time && (grid_word()&1023u)==layout);
-  assert((static_cast<u32>(out.display[grid::settingsWord])>>28)==time);
+  assert(pad_elastic && perf.settings.time==time && (grid_word()&1023u)==layout);
+  assert((static_cast<u32>(out.display[grid::gridWord])>>11)==time);
  }
  for(u32 ver=7;ver<=8;++ver){
   auto data=companion;u32 len=ver==8?kVersion8Bytes:kLegacySavedBytes;
@@ -143,7 +151,7 @@ int main(){
   for(u32 track=0;track<8;++track){s.scene[0][track][14]=0;s.scene[1][track][14]=0x70000000;}
   chord(12,13);assert(s.mode);
   key(12,true);key(12,false);tick();drain();assert(perf.audible==-64);
-  perf.settings.time=time;
+  perf.settings.time=1u<<(time-1);
   key(13,true);key(13,false);
   const u32 ticks=1600u<<(time-7);
   for(u32 elapsed=1;elapsed<=ticks;++elapsed){

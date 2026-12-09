@@ -25,7 +25,8 @@ inline i32 sweep_edge(i32 travel,i32 scale) {
  return (dist/2+61440)*ease/1024*scale/1024*(travel<0?-1:1);
 }
 inline void sweep(Frame& f,i32 travel,bool live,bool vertical,i32 audible=0,bool timed=false){
- travel=d::clamp(travel,-64,64);const i32 t=travel<0?-travel:travel;
+ travel=d::clamp(travel,-64,64);const i32 position=live && timed?d::clamp(audible,-64,64):travel;
+ const i32 t=position<0?-position:position;
  const i32 ease=t*t*(192-2*t)/256; // Q10 smoothstep at all 129 real positions.
  const i32 dist=69317+(184320-69317)*ease/1024;
  const i32 scale=vertical?614:1024,cx=vertical?419:240,cy=vertical?110:147;
@@ -104,6 +105,7 @@ inline void aux(Frame& f,DisplayState& s){
  const u32 pad=static_cast<u32>(opxy::control::from_control(7u));
  node(f,ui::pill,60,44);node(f,(pad&1u)?ui::modeMorph:ui::notes,60,44,1024,icon_shade(s,0),d::fill_and_stroke);
  if(pad&1u){node(f,ui::modeMorphB,60,44,1024,icon_shade(s,0),d::stroke);node(f,ui::modeMorphPixel,60,44,1024,icon_shade(s,0),d::fill_and_stroke);node(f,ui::modeMorphSquare,60,44);}
+ if((pad&5u)==5u){node(f,ui::circleA,41,44,160,1,d::stroke);node(f,ui::circleB,79,44,160,1,d::stroke);}
  node(f,ui::arrow,180,44,1024,icon_shade(s,1),d::stroke);
  node(f,ui::pair,300,44,1024,icon_shade(s,2),d::fill_and_stroke);node(f,ui::pairB,300,44,1024,icon_shade(s,2),d::stroke);
  node(f,ui::timing,420,44,1500,icon_shade(s,3),d::stroke);
@@ -129,11 +131,24 @@ inline void aux(Frame& f,DisplayState& s){
   node(f,ui::hudVector,91,176,scale,percent<0?1:0,d::stroke);
   d::turn(f,ui::hudVector,d::rotation(percent<0?900:-900));
  }
- grid::Settings cfg;grid_settings(settings,cfg);
- txt(f,0,247,91,"TRANSITION",855);txt(f,1,391,91,grid::duration_name(cfg.time),950);
+ grid::Settings cfg;grid_settings(settings,opxy::control::from_control(grid::gridWord),cfg);
+ char label[16];
+ txt(f,0,247,91,"TRANSITION",855);txt(f,1,391,91,grid::duration_name(cfg.time,label),950);
  node(f,ui::timeAxes,260,149);
- node(f,cfg.time?ui::timeRamp+cfg.time-1u:ui::cut,260,149);
- node(f,ui::square,260+16*static_cast<i32>(cfg.time),104,439,1,d::fill_and_stroke);
+ const i32 width=grid::time_x(cfg.time);
+ if(!cfg.time)node(f,ui::cut,260,149);
+ else{
+  // Closed ribbon from the original baseline to the moving endpoint.
+  auto& path=f.paths[0];path.key=0x451000u+cfg.time;
+  for(u32 i=0;i<32;++i){
+   const i32 x=width*static_cast<i32>(i)*512/31,y=-45*static_cast<i32>(i)*512/31;
+   path.points[i]={x-74*512,y};path.points[63-i]={x-74*512,y+512};
+  }
+  node(f,0,334,149,2048,0,d::fill_and_stroke);
+ }
+ const char* marks[]={"1","2","4","8","16","24","32"};
+ for(u32 i=0;i<7;++i)txt(f,4+i,277+21*i,161,marks[i],610);
+ node(f,ui::square,260+width,104,439,1,d::fill_and_stroke);
  if(mode&16u)node(f,ui::auxHatch,250,157);
  m3_hint(f,250,186,true);
 }

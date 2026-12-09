@@ -22,8 +22,8 @@ int main(){
  }
  assert(hud_gain_level==79 && !pad_sensitivity);
  assert(hud_travel(63,4)==64 && hud_travel(64,-4)==48);
- for(u32 n=0;n<10;++n){input.turn(3,256);tick();assert(perf.settings.time==(n<9?n+1:9));}
- for(i32 n=8;n>=-1;--n){input.turn(3,-256);tick();assert(perf.settings.time==u32(n<0?0:n));}
+ for(u32 n=0;n<513;++n){input.turn(3,256);tick();assert(perf.settings.time==(n<512?n+1:512));}
+ for(i32 n=511;n>=-1;--n){input.turn(3,-256);tick();assert(perf.settings.time==u32(n<0?0:n));}
  assert(hud_gain_level==79 && !perf.slot);
  // The stock menu's paint timeout follows the current instrument hold.
  track=0;held=true;module=1;shifted=false;frame(88);tick(25000);

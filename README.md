@@ -35,6 +35,8 @@ Hold the sweep still to hold the sound. All three phrases land exactly on A and 
 | Open-XY **1.17** | [1.5.0-rc2 for SDK 1.17](release/Morph-1.5.0-rc2-SDK1.17.zip) | Passed Eren’s OP-XY hardware test on XY2 with the Sweep2 collection. |
 | Open-XY **1.40** | [1.5.0-rc1 for SDK 1.40](release/Morph-1.5.0-rc1.zip) | Passed the host controller and display tests. Hardware feedback for the new phrases is from the 1.17 build. |
 
+The rc3 test bundles add a fine transition scale through 32 bars and an Elastic pad mode. On AUX M3, press K1 to select the Morph pad and turn K1 to switch Normal / Elastic.
+
 ### Playing across song scenes
 
 With Morph LIVE on AUX 4, change stock song scenes in the same project and the sweep continues from its current position. A and B, the movement origin, routing and phrases carry over. S picks up each incoming pattern’s stored sound, so pressing BYPASS returns routed tracks to that sound. A pattern shared by two scenes keeps its original return sound.
@@ -63,7 +65,7 @@ If a scene uses a different synth or filter, that model keeps its own controls. 
 
 ![Morph performance grid with Track 3, Filter and Fan selected](docs/source/assets/hud_creative.png)
 
-AUX M3 sets how quickly the sound follows. In LIVE the red square shows the target and grey follows the accepted sweep. The guide covers the two grids, all four creative tools and the scope of each save.
+AUX M3 sets how quickly the sound follows. In LIVE the red square shows the target and grey follows the tempo-clocked sweep. The guide covers the two grids, all four creative tools and the scope of each save.
 
 ## Eight views of Morph
 

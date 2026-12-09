@@ -10,7 +10,7 @@ R=Path(__file__).resolve().parent; A=R/'assets'; OUT=R.parent/'Morph-Quick-Refer
 pdfmetrics.registerFont(TTFont('LS','/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf'))
 pdfmetrics.registerFont(TTFont('LSB','/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf'))
 W,H=842,595;BG='#121011';FG='#eeeeee';MUT='#b3b3b5';LINE='#454347'
-c=canvas.Canvas(str(OUT),pagesize=(W,H),invariant=1);c.setTitle('Morph 1.5.0-rc1 / Screens & Gestures');c.setAuthor('OP-XY CFW DEV')
+c=canvas.Canvas(str(OUT),pagesize=(W,H),invariant=1);c.setTitle('Morph 1.5.0-rc3 / Screens & Gestures');c.setAuthor('OP-XY CFW DEV')
 page=0; records=[]
 def text(x,y,s,size=11,bold=False,color=FG):
  c.setFillColor(HexColor(color));c.setFont('LSB' if bold else 'LS',size);c.drawString(x,H-y-size*.82,s);records.append(s)
@@ -24,7 +24,7 @@ def start(title,sub):
  page+=1;c.setFillColor(HexColor(BG));c.rect(0,0,W,H,fill=1,stroke=0)
  text(34,24,'MORPH / SCREENS & GESTURES',9,True,MUT);text(34,49,title,29,True);para(34,88,774,sub,11);line(34,112,808,112)
 def end():
- line(34,559,808,559);text(34,573,'MORPH 1.5.0-rc1  /  Independent OP-XY reference  /  6 December 2026',8,color=MUT)
+ line(34,559,808,559);text(34,573,'MORPH 1.5.0-rc3  /  Independent OP-XY reference  /  9 December 2026',8,color=MUT)
  text(770,573,f'{page:02d} / 14',8,color=MUT);c.showPage()
 def screen(name,x,y,w,caption=None):
  h=w*220/480;c.drawImage(str(A/(name+'.png')),x,H-y-h,width=w,height=h)
@@ -99,13 +99,13 @@ end()
 start('M3 / sensitivity & transition','Set how the pad and the HUD encoder respond. K4 selects the time Morph takes to follow a movement command.')
 screen('aux3',34,135,350,'AUX M3 / Light Touch, high pad and encoder sensitivity, quarter-note transition.')
 screen('aux3_live',34,337,350,'The red hatch identifies LIVE. The lower-right reminder points to the HUD chords for loading and saving.')
-rows=[(['K1'],'press or turn','Pitch / Morph pad','Release the pad to finish switching its role. Enable LIVE to control Morph with pressure.'),(['K2'],'turn','Pad sensitivity','From -90% to +200%. One further step selects Instant.'),(['K2'],'press','Pressure curve','Light Touch, Linear or EXP. At half pressure they deliver about 80%, 50% or 15% of full speed.'),(['K3'],'turn','HUD sweep sensitivity','From -95% to +300%. New projects start at +100%.'),(['K4'],'turn','Transition time','Cut, 1/16, 1/8, 1/4, 1/2, or 1, 2, 4, 8 or 16 bars. A full A-to-B sweep takes the selected time. Shorter moves take proportionally less time.')]
+rows=[(['K1'],'press / turn','Pitch / Morph pad','Press to switch pitch / Morph. In Morph, turn to toggle Normal / Elastic. Elastic returns to LIVE center on release.'),(['K2'],'turn','Pad sensitivity','From -90% to +200%. One further step selects Instant.'),(['K2'],'press','Pressure curve','Light Touch, Linear or EXP. At half pressure they deliver about 80%, 50% or 15% of full speed.'),(['K3'],'turn','HUD sweep sensitivity','From -95% to +300%. New projects start at +100%.'),(['K4'],'turn','Transition time','Cut through 32 bars in sixteenth-note increments. A full A-to-B sweep takes the selected time. Shorter moves take proportionally less time.')]
 for i,args in enumerate(rows):gesture(424,135+i*79,384,*args)
 end()
 start('AUX M3 / hold Shift','Hold Shift on AUX M3 to set the creative tools. These four settings apply across the project.')
 screen('aux3_settings',34,135,382,'Fan and Limits use their HUD symbols. Time is set to 16 bars.')
 card(34,348,382,113,'What follows Transition','Encoder, pad, MIDI CC15, LFO, recorded sweep, endpoint jumps and return to S use the selected time. Applying a creative action or recalling a slot in LIVE also eases the affected values.')
-para(34,482,382,'Red shows the requested position. Grey shows the most recent position sent across the routed tracks and accepted by the controller. The markers merge at the destination.',10)
+para(34,482,382,'Red shows the requested position. Grey shows the tempo-clocked sweep position. The markers merge at the destination.',10)
 for i,args in enumerate([(['K1'],'turn','Fan spread','Set the same distance above and below the sounding value. With spread 10, a value of 50 fans to A 60 and B 40. At 95 the endpoints become 99 and 91.'),(['K2'],'press, then turn','Low / high limit','Press K2 to choose the endpoint to edit. H sets A and L sets B. The limits can meet.'),(['K3'],'turn','Random delta','Maximum change per parameter for each press. Random A edits only A. Random B edits only B.'),(['K4'],'turn','Transition','The same setting as K4 on the main M3 page. Cut uses the original write schedule. A new command retargets a glide already in progress.')]):gesture(436,138+i*96,372,*args)
 end()
 
@@ -184,11 +184,11 @@ text(424,455,'WHICH SOURCE WINS?',9,True,MUT)
 para(424,480,384,'Physical movement or a new CC15 message can take over the pad. Pad/MIDI takeover holds off LFO and recorded movement. Manual BYPASS stays bypassed.',10)
 end()
 start('Keep your setup / projects & Manager','Save sounds and keep a known working setup before changing the installed instruments.')
-card(34,135,350,128,'Project + companion','Keep project.xy and its .oxy companion together. Song scenes keep A, B and LIVE. S follows the incoming patterns. Loading a project opens in BYPASS. Morph 1.5.0-rc1 reads earlier companions and preserves captures from different synth or filter models.')
+card(34,135,350,128,'Project + companion','Keep project.xy and its .oxy companion together. Song scenes keep A, B and LIVE. S follows the incoming patterns. Loading a project opens in BYPASS. Morph 1.5.0-rc3 reads earlier companions and preserves captures from different synth or filter models.')
 card(34,287,350,128,'Keep rollback copies','Keep a copy of the project and companion before changing versions. If you return to an older build, restore its backup too. An older build may not understand newer captures or transition settings.')
-para(34,444,350,'Morph 1.5.0-rc1. Screen examples come from the current renderer with illustrative values and a substitute preview font. The sweep and grid examples include several positions. The grey marker represents accepted control writes.',10)
+para(34,444,350,'Morph 1.5.0-rc3. Screen examples come from the current renderer with illustrative values and a substitute preview font. The sweep and grid examples include several positions. The grey marker represents the tempo-clocked glide.',10)
 text(424,139,'UPDATE MORPH',9,True,MUT)
-para(424,164,384,'In TE Builder, import Morph-1.5.0-rc1.zip under File. Select the receiving XY and choose Morph 1.5.0-rc1 in Available. Queue the update, build, then stage the reviewed package.',11)
+para(424,164,384,'In TE Builder, import Morph-1.5.0-rc3.zip under File. Select the receiving XY and choose Morph 1.5.0-rc3 in Available. Queue the update, build, then stage the reviewed package.',11)
 text(424,278,'REMOVE A MACHINE',9,True,MUT)
 para(424,303,384,'Select its row in Installed setup, then Remove selected installed machines. Keep selected installed machines reverses the selection; Clear changes cancels pending edits.',11)
 para(424,386,384,'Calculate, build and review before staging. Projects and presets remain, but projects using a removed machine need it reinstalled.',11)

@@ -46,11 +46,12 @@ Phrase assignments are stored per project. The portable A/B preset slots keep th
 
 | Control | Action |
 | --- | --- |
-| K1 press or turn | Switch pitchbend / Morph pad mode |
+| K1 press | Switch pitchbend / Morph pad mode |
+| K1 turn in Morph pad mode | Toggle Normal / Elastic. Elastic follows pressure and returns the target to LIVE on release. |
 | K2 press | Cycle Light Touch → LINEAR → EXP |
 | K2 turn | Adjust pad speed from −90% to +200%, then Instant (∞) |
 | K3 turn | Set held HUD K4 sensitivity from −95% to +300% in 5% steps |
-| K4 turn | Set Transition to Cut, 1/16, 1/8, 1/4, 1/2, or 1, 2, 4, 8 or 16 bars |
+| K4 turn | Set Transition to any duration from Cut to 32 bars in sixteenth-note increments |
 
 On AUX M3, hold Shift to turn K1 for Fan spread, K2 for the low or high limit, K3 for Random delta, and K4 for the same transition setting. Press Shift + K2 to switch between high and low. Defaults are Fan 20, high 99, low 0, delta 12 and Cut. These settings apply throughout the project.
 
@@ -76,7 +77,7 @@ The cursor stays steady as you browse. Recall and Apply blink briefly. A verifie
 
 Portable slots require both endpoints to match each selected track’s current synth and filter. Use a project save to retain endpoints from different models. Use Morph 1.4.0 to reopen projects with captures from different synth or filter models.
 
-The red LIVE marker follows the requested sweep position. The grey marker follows accepted controller writes and merges at the destination. The transition follows the project tempo over full A-to-B travel. At 120 BPM, 4, 8 and 16 bars take 8, 16 and 32 seconds respectively. Rapid gestures retarget the same movement. A fixed sweep position can still fade to changed scene values.
+The red LIVE marker follows the requested sweep position. The grey marker follows the tempo-clocked glide and merges at the destination. The transition follows the project tempo over full A-to-B travel. At 120 BPM, 4, 8 and 16 bars take 8, 16 and 32 seconds respectively. Rapid gestures retarget the same movement. A fixed sweep position can still fade to changed scene values.
 
 ## Instrument HUD
 

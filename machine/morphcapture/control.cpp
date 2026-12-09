@@ -157,7 +157,7 @@ inline void reset_motion(){
 }
 inline u32 grid_word(){
  return perf.slot|(perf.row<<4)|(perf.col<<6)|(u32(perf.creative)<<8)|
-        (u32(perf.track_only)<<9)|(u32(perf.edit_low)<<10);
+        (u32(perf.track_only)<<9)|(u32(perf.edit_low)<<10)|(perf.settings.time<<11);
 }
 inline void restore_grid_focus(u32 selection){
  perf.slot=selection&15u;perf.row=(selection>>4)&3u;perf.col=(selection>>6)&3u;
@@ -348,7 +348,7 @@ static bool read_hud_snapshot(u32 track,hud::Snapshot& out) {
  value.shifted=(panel::shift_held() && hud_gesture_allowed())?1u:0u;
  value.bank_focus=hud_bank_focus;
  value.mode=s.mode;
- value.travel=s.travel;value.audible=perf.audible;value.grid=grid_word();
+ value.travel=s.travel;value.audible=perf.position;value.grid=grid_word();
  value.settings=perf.settings.pack();value.feedback=feedback_word();
  value.phase=s.phase;value.fault=s.fault;
  for(u32 i=0;i<26u;++i){
@@ -378,7 +378,7 @@ static bool startup_captured=false;
 static automation::Lane movement_lane={};
 static midi::State midi_input={};
 static pad::Rate pad_input={};
-static bool pad_enabled=false;
+static bool pad_enabled=false, pad_elastic=false;
 static i32 pad_sensitivity=0;
 // Each level adds 1/20 of the original travel per HUD encoder detent.
 const i32 hud_unity=19, hud_default=39, hud_max=79;
@@ -607,7 +607,7 @@ void control_reset(ControlState& s) {
  perf.owner=0xffffffffu;ui_press_serial=0u;
  midi_input.reset();ctrl::discard_midi_control();
  hud_gain_level=hud_default;hud_remainder=0;
- aux_page=1u;route_bank=0u;lfo_was_active=false;pad_enabled=false;pad_sensitivity=0;pad_curve=1u;pad_input.reset();ctrl::request_pitch_pad(false);s.active_tracks=255u;
+ aux_page=1u;route_bank=0u;lfo_was_active=false;pad_enabled=false;pad_elastic=false;pad_sensitivity=0;pad_curve=1u;pad_input.reset();ctrl::request_pitch_pad(false);s.active_tracks=255u;
  scramble_pending=0u;startup_captured=false;restored_pending=false;recorded_reference=false;transport_playing=false;movement_lane.reset();
  reset_hud_session();
  for(u32 side=0;side<2u;++side)for(u32 t=0;t<kTracks;++t)
@@ -765,7 +765,7 @@ u32 control_save(const ControlState& s,opxy::u8* data,u32 capacity) {
  if(at!=kPhraseOffset || !morphcapture_view_context_ok())return 0;
  put32(data+at,s.phrase_map);at+=4u;
  put32(data+at,perf.settings.pack());at+=4u;
- put32(data+at,grid_word()&0x3ffu);at+=4u;
+ put32(data+at,(grid_word()&~1024u)|(u32(pad_elastic)<<21));at+=4u;
  if(mixed)for(u32 k=0;k<song::banks;++k)for(u32 t=0;t<8;++t){
   put_model(data+at,song_state.source[k][t]);at+=kModelBytes;
  }
@@ -792,7 +792,7 @@ void control_load(ControlState& s,const opxy::u8* data,u32 bytes) {
  u32 selection=0;
  if(version>=9u){
   selection=get32(data+kPhraseOffset+8u);
-  if(selection>1023u || !restored.decode(get32(data+kPhraseOffset+4u)))return;
+  if((selection & ~0x3ffbffu) || !restored.decode(get32(data+kPhraseOffset+4u),(selection>>11)&1023u))return;
  }
  const u32 flags=get32(data+28);
  const u32 stored_pad=(flags>>17u)&(version>=7u?511u:255u);
@@ -846,7 +846,7 @@ void control_load(ControlState& s,const opxy::u8* data,u32 bytes) {
  s.base_ready=1u;s.origin_ready=get32(data+24);recorded_reference=(get32(data+28)&1u)!=0u;
  s.active_tracks=version==1u?255u:(flags>>8u)&255u;
  restored_phrases=map;restored_pending=true;perf.settings=restored;song_state.typed_save=version>=10u;
- restore_grid_focus(selection);
+ restore_grid_focus(selection);pad_elastic=(selection&(1u<<21))!=0;
  pad_enabled=get32(data+4)>=3u && (get32(data+28)&0x10000u);
  pad_sensitivity=version>=4u?static_cast<i32>(stored_pad)-90:0;
  if(version<=6u && pad_sensitivity==101)pad_sensitivity=201; // Previous Instant position.
@@ -1556,7 +1556,9 @@ void control(ControlState& s,const ctrl::Input& in,ctrl::Overlay& out) {
  }
  if(aux_page==3u) {
   const bool before=pad_enabled;
-  if((clicks&1u) || turns[0])pad_enabled=!pad_enabled;
+  if(clicks&1u)pad_enabled=!pad_enabled;
+  else if(turns[0] && pad_enabled){pad_elastic=!pad_elastic;pad_input.reset(s.travel);}
+  else if(turns[0])pad_enabled=true;
   if(before!=pad_enabled)pad_input.reset(s.travel);
   if(clicks&2u)pad_curve=(pad_curve+1u)%3u;
   pad_sensitivity+=turns[1]>0?1:turns[1]<0?-1:0;
@@ -1645,7 +1647,7 @@ void control(ControlState& s,const ctrl::Input& in,ctrl::Overlay& out) {
   const bool pad_available=ctrl::pitch_pressure(pressure);
   pad_input.tick(pressure,in.elapsed_us,s.travel,
       pad_available && s.mode && !movement_lane.blocked && s.phase!=failed,
-      physical_movement || midi_received,pad_sensitivity,pad_curve);
+      physical_movement || midi_received,pad_sensitivity,pad_curve,pad_elastic);
   if(pad_input.owns) {
    midi_input.reset();
    if(accepts_target && s.travel!=pad_input.target) {
@@ -1690,10 +1692,10 @@ void control(ControlState& s,const ctrl::Input& in,ctrl::Overlay& out) {
  out.display[9]=static_cast<i32>(ui_press_serial);
  out.display[8]=0;
  out.display[grid::settingsWord]=static_cast<i32>(perf.settings.pack());
- out.display[grid::audibleWord]=perf.audible;
+ out.display[grid::audibleWord]=perf.position;
  out.display[grid::gridWord]=static_cast<i32>(grid_word());
  out.display[grid::feedbackWord]=static_cast<i32>(feedback_word());
- out.display[7]=(pad_enabled?1:0)|(ctrl::pitch_pad_waiting()?2:0)|((pad_sensitivity+90)<<8u)|(pad_curve<<17u)|(static_cast<u32>(hud_gain_level)<<20u);
+ out.display[7]=(pad_elastic?4:0)|(pad_enabled?1:0)|(ctrl::pitch_pad_waiting()?2:0)|((pad_sensitivity+90)<<8u)|(pad_curve<<17u)|(static_cast<u32>(hud_gain_level)<<20u);
  out.display[4]=static_cast<i32>(aux_page==2u && panel::shift_held() ? phrases::display_page : aux_page==3u && panel::shift_held()?u32(grid::shiftPage):aux_page);
  out.display[5]=static_cast<i32>(s.active_tracks);
  out.display[6]=static_cast<i32>(route_bank);
