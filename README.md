@@ -32,6 +32,8 @@ Hold the sweep still to hold the sound. All three phrases land exactly on A and 
 
 | SDK in your build | Morph bundle | Phrase validation |
 | --- | --- | --- |
+| Open-XY **1.17** | [1.5.0-rc3 for SDK 1.17](release/Morph-1.5.0-rc3-SDK1.17.zip) | Eren verified the Elastic indicator fix on XY2. |
+| Open-XY **1.40** | [1.5.0-rc3](release/Morph-1.5.0-rc3.zip) | Host controller and display regressions passed. |
 | Open-XY **1.17** | [1.5.0-rc2 for SDK 1.17](release/Morph-1.5.0-rc2-SDK1.17.zip) | Passed Eren’s OP-XY hardware test on XY2 with the Sweep2 collection. |
 | Open-XY **1.40** | [1.5.0-rc1 for SDK 1.40](release/Morph-1.5.0-rc1.zip) | Passed the host controller and display tests. Hardware feedback for the new phrases is from the 1.17 build. |
 
