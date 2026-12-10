@@ -14,6 +14,8 @@ Morph is a custom OP-XY machine that captures **A and B scenes across all eight 
 
 AUX is Morph's home for capture, routing, pad settings and transition time. Hold a selected instrument track to open its **Morph HUD**, where you can inspect and edit the captured scenes beside the sound controls.
 
+**SDK compatibility.** Morph rc3 with Elastic and transition timing through 32 bars is included in the Open-XY 0.0.8 / SDK 1.42 collection. For a standalone TE Builder import, choose the rc3 download matching your SDK in the table below. [Collection build and verification](https://github.com/erhenius/OP-XY-Mic-Trigger/blob/c6eddfa88a5ca1095d13f3c20a773ff55aa68e36/docs/BUILDING.md#sdk-142-collection-build)
+
 ## AUX M2 sweep phrases
 
 On AUX M2, hold **Shift** and turn K1–K4 to choose a phrase for each track in the highlighted bank. Click any encoder while holding Shift to switch between tracks 1–4 and 5–8. Turn clockwise past Accent to reach the three new phrases.
