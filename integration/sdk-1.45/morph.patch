@@ -1519,6 +1519,26 @@ index 689a477b62dad167c75f8bda5c27b87993fbed12..4d1b4a683a1dcdf57cea3bba55dff3ba
      event = 6;
      require(sdk_aux_key(kAuxController, &event) && host_tab == 0 && sdk_aux_page() == 121,
              "M1 did not return to the replacement");
+diff --git a/tests/fixtures/checkpoint_control.cpp b/tests/fixtures/checkpoint_control.cpp
+index dd9306c8150721064c139644393c76c917767f96..f70b7b47af09c71f7e19c12cf01a52799bdb99f6 100644
+--- a/tests/fixtures/checkpoint_control.cpp
++++ b/tests/fixtures/checkpoint_control.cpp
+@@ -26,12 +26,12 @@ void restore(u32 track, u32 pattern, const i32* values) {
+ }
+ extern "C" {
+ const ControlMachine control_machines[] = {
+-    {nullptr, available, nullptr, nullptr, "first", 4, save_first, load_first, true, 0, nullptr, {}, false, false},
+-    {nullptr, available, nullptr, nullptr, "second", 4096, save_second, load_second, true, 0, nullptr, {}, false, false}
++    {nullptr, available, nullptr, nullptr, "first", 4, save_first, load_first, true, 0, nullptr, {}, false, false, 0, false, 0},
++    {nullptr, available, nullptr, nullptr, "second", 4096, save_second, load_second, true, 0, nullptr, {}, false, false, 0, false, 0}
+ };
+ const ControlMachine* sdk_control_machines = control_machines;
+ u32 sdk_control_machine_count = 2;
+-AuxService sdk_aux = {nullptr, nullptr, kept, restore, nullptr};
++AuxService sdk_aux = {nullptr, nullptr, kept, restore, nullptr, nullptr};
+ void sdk_control_forget() { ++forgotten; }
+ }
+ namespace opxy { namespace platform { void control_loaded(const ControlMachine&) { ++resets; } }}
 diff --git a/tests/fixtures/control_interaction.cpp b/tests/fixtures/control_interaction.cpp
 index e883857b096b8b6a82b9bedcd016e495d2911d43..ccc71d19dae6e5e684489dd9812ee747a039fc30 100644
 --- a/tests/fixtures/control_interaction.cpp
@@ -2139,22 +2159,24 @@ index a2911d83728e0ed28c6e10e0c4b9eb0c91a2aaed..7cc26762ff307a93f1a82925fdd9de38
      return 0;
  }
 diff --git a/tests/test_extension_runtime.py b/tests/test_extension_runtime.py
-index 0815cafde5f47fa4d9ea3d330fa8685496c76c80..b6e5a7587c37b47b56415b6b4fbb4d014ddb0ea3 100644
+index 0815cafde5f47fa4d9ea3d330fa8685496c76c80..68123277dc40d6efff8e19e2cc6395d5fb1568fc 100644
 --- a/tests/test_extension_runtime.py
 +++ b/tests/test_extension_runtime.py
-@@ -40,6 +40,20 @@ def map_stock(folder):
+@@ -40,6 +40,22 @@ def map_stock(folder):
  
  
  class KeyQueueHook(unittest.TestCase):
 +    def test_panel_and_extension_share_one_queue_site(self):
 +        from tooling.firmware import active_services, hook_symbol, patch_active
 +        from tooling.pipeline import config
-+        profile = config()
++        from tooling import morph_controller
++        profile = morph_controller.configure(config())
 +        records = [p for p in profile['patches'] if p.get('address') == '0x8c0b6184']
 +        self.assertEqual(len(records), 1)
 +        patch = records[0]
 +        for features, expected in ((['auxTrack'], None), (['panelKeys', 'auxTrack'], 'sdk_panel_key_queue'),
 +                                   (['extension'], 'sdk_extensions_key_queue'),
++                                   (['panelKeys', 'auxTrack', 'shiftButtons', 'extension'], 'sdk_buttons_key_queue'),
 +                                   (['panelKeys', 'auxTrack', 'extension'], 'sdk_extensions_key_queue')):
 +            with self.subTest(features=features):
 +                active = active_services(profile, features)
@@ -2320,10 +2342,10 @@ index f6dd326df8030350227e02d8bda49a5d214cd709..4866bf362c878768b04b979e3b7bab34
      require(isinstance(defaults, dict) and set(defaults) <= {'amp', 'volume'}, 'Invalid preset defaults')
 diff --git a/tooling/morph_controller.py b/tooling/morph_controller.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..13b0d3d065f3b6bed5b4447a7f7a1aa9658d53de
+index 0000000000000000000000000000000000000000..b4afe40c14afde9de35aad8080a6a68f8a4be1a6
 --- /dev/null
 +++ b/tooling/morph_controller.py
-@@ -0,0 +1,34 @@
+@@ -0,0 +1,37 @@
 +"""Morph standalone controller integration on top of Open-XY SDK 1.45."""
 +from .formats import require
 +from .pipeline import check_patch_boundaries
@@ -2350,8 +2372,11 @@ index 0000000000000000000000000000000000000000..13b0d3d065f3b6bed5b4447a7f7a1aa9
 +def configure(profile):
 +    # Reuse the stock queued-control dispatcher with its player-button priority.
 +    # An extension forwards unclaimed events to the panel, including key releases.
-+    for service in ('control_keys', 'extensions'):
-+        profile['services'][service].append('panelKeys')
++    profile['services']['control_keys'].append('panelKeys')
++    profile['services']['panel_keys'] = ['panelKeys']
++    queue, = (p for p in profile['patches'] if p.get('service') == 'control_keys')
++    require(list(queue['symbols']) == ['player_buttons', 'extensions'], 'Unexpected button priority')
++    queue['symbols']['panel_keys'] = 'sdk_panel_key_queue'
 +    profile['services'].update(aux_midi_control=['midiControl'], aux_pitch_contact=['pitchPad'])
 +    occupied = {p.get('address') for p in profile['patches']}
 +    require(not any(p['address'] in occupied for p in SITES), 'Controller input site already in use')
@@ -2359,10 +2384,10 @@ index 0000000000000000000000000000000000000000..13b0d3d065f3b6bed5b4447a7f7a1aa9
 +    check_patch_boundaries(profile, len(profile['patches']))
 +    return profile
 diff --git a/tooling/native.py b/tooling/native.py
-index 05e008a41bd8375a4e80770b3c5fb02cf70ee4d5..7bbd60414f2f47a87c4e307e08e84656b5ce1356 100644
+index 05e008a41bd8375a4e80770b3c5fb02cf70ee4d5..adbb4e11aa3867e04907cbe6a44ce8f3ae299477 100644
 --- a/tooling/native.py
 +++ b/tooling/native.py
-@@ -380,6 +380,10 @@ def configuration(entries=None, layout=None, memory=STANDARD, late=False):
+@@ -380,6 +380,13 @@ def configuration(entries=None, layout=None, memory=STANDARD, late=False):
      # With it, a heap synth keeps its voices in module memory (voice_heap.on_heap), as the
      # builder's larger-memory option links its units built for it (builder/core.mjs memoryKit).
      profile = memory_profile(profile, memory)
@@ -2370,10 +2395,13 @@ index 05e008a41bd8375a4e80770b3c5fb02cf70ee4d5..7bbd60414f2f47a87c4e307e08e84656
 +           track_control(m).get('pitchPad') for m in machines):
 +        from . import morph_controller
 +        morph_controller.configure(profile)
++        # Player buttons forward unclaimed input through the extension router.
++        if 'shiftButtons' in service_users(machines):
++            profile['services']['extensions'].append('panelKeys')
      definitions = dict(DEFINITIONS)
      if audio_telemetry.users(machines):
          definitions.update(TELEMETRY_DEFINITIONS)
-@@ -1007,6 +1011,8 @@ def service_users(machines):
+@@ -1007,6 +1014,8 @@ def service_users(machines):
              (['checkpointControl'] if checkpoint and control else []) + ['trackControl' for m in machines if track_control(m)] +
              ['auxTrack' for m in machines if track_control(m) and track_control(m).get('aux')] +
              ['controlNotes' for m in machines if track_control(m).get('inputNotes')] +
