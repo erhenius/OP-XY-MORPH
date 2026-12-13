@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "sdk": "1.40",
+  "sdk": "1.45",
   "sources": [
     "morph_project.cpp"
   ],

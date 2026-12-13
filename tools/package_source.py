@@ -13,7 +13,7 @@ files = {f'{machine.name}/{p.relative_to(machine).as_posix()}': p.read_bytes()
          for p in machine.rglob('*') if p.is_file() and '__pycache__' not in p.parts and p.suffix != '.pyc'}
 files['Morph-Quick-Reference.pdf'] = (root / 'docs/Morph-Quick-Reference.pdf').read_bytes()
 if args.check:
-    archive = root / 'release' / f'Morph-{version}.zip'
+    archive = root / 'release' / f'Morph-{version}-SDK1.45.zip'
     prefix = 'machine/'
     guide = 'Morph-Quick-Reference.pdf'
     with zipfile.ZipFile(archive) as z:

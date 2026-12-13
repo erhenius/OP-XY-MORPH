@@ -3,7 +3,7 @@
   "name": "Morph-1.5.0-rc3",
   "id": "morphcapture",
   "mode": "combined",
-  "sdkCommit": "46fd94db1631ba9c146a854d2277399ea5885689",
+  "sdkCommit": "a87ae1662429d27744a6ec8d82a89a70ff5445ff",
   "machine": "machine/morphcapture",
   "layout": {
     "engine": 57,
@@ -16,6 +16,11 @@
     "hook:physical-midi",
     "hook:morph-grid-keys"
   ],
-  "patches": [],
+  "patches": [
+    {
+      "path": "integration/sdk-1.45/morph.patch",
+      "sha256": "9c14601a531a9c17dce453f4eb6e9d2dba8b47069e3442e1944150267055dc43"
+    }
+  ],
   "repository": "https://github.com/erhenius/OP-XY-MORPH"
 }

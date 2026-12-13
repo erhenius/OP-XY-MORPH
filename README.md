@@ -16,6 +16,12 @@ AUX is Morph's home for capture, routing, pad settings and transition time. Hold
 
 **SDK compatibility.** Morph rc3 with Elastic and transition timing through 32 bars is included in the Open-XY 0.0.8 / SDK 1.42 collection. For a standalone TE Builder import, choose the rc3 download matching your SDK in the table below. [Collection build and verification](https://github.com/erhenius/OP-XY-Mic-Trigger/blob/c6eddfa88a5ca1095d13f3c20a773ff55aa68e36/docs/BUILDING.md#sdk-142-collection-build)
 
+## SDK 1.45 source candidate
+
+The standalone recipe carries the Morph-specific controller adapter. Its host suite covers scene changes, Shift ownership, guarded writes, HUD priority and the hardware control model. Run `python3 tools/check_performance.py ../open-xy` against a clean SDK checkout. The adapter is independent of the pending [generic display proposal](https://github.com/etcetc000/open-xy/pull/637).
+
+The [Open-XY 0.0.8.2 source](https://github.com/etcetc000/open-xy/tree/v0.0.8.2) is pinned at `a87ae166`. Native firmware and hardware checks remain pending for this revision. Earlier release ZIPs retain their original SDK requirements.
+
 ## AUX M2 sweep phrases
 
 On AUX M2, hold **Shift** and turn K1–K4 to choose a phrase for each track in the highlighted bank. Click any encoder while holding Shift to switch between tracks 1–4 and 5–8. Turn clockwise past Accent to reach the three new phrases.

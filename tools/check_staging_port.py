@@ -32,7 +32,8 @@ def check_guarded_return(root, sdk, work, flags, platform):
         raise ValueError("SDK stock fixture address boundary changed")
     # The combined fixture links the real synth-controls translation unit,
     # which supplies the turn hook pointer itself.
-    for stub in ("bool (*sdk_control_turn)(u32, u32, const i32*) = nullptr;",
+    for stub in ("void (*sdk_control_activity)(opxy::u32, opxy::u32, opxy::u32, bool) = nullptr;",
+                 "bool (*sdk_control_turn)(u32, u32, const i32*) = nullptr;",
                  "void sdk_send_refresh() {}"):
         if stock_fixture.count(stub) != 1:
             raise ValueError(f"SDK synth-controls stand-in changed: {stub}")

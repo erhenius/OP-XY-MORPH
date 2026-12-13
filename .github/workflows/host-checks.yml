@@ -7,11 +7,12 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - run: python3 tools/package_manager.py
       - run: python3 tools/package_source.py --check
       - run: python3 tools/package_manager.py --check
       - uses: actions/checkout@v4
         with:
-          repository: erhenius/open-xy
-          ref: 46fd94db1631ba9c146a854d2277399ea5885689
+          repository: etcetc000/open-xy
+          ref: a87ae1662429d27744a6ec8d82a89a70ff5445ff
           path: open-xy-sdk
       - run: python3 tools/check_performance.py open-xy-sdk
