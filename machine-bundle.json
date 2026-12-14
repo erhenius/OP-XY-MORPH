@@ -3,7 +3,7 @@
   "name": "Morph-1.5.0-rc3",
   "id": "morphcapture",
   "mode": "combined",
-  "sdkCommit": "a87ae1662429d27744a6ec8d82a89a70ff5445ff",
+  "sdkCommit": "2c4c7f426c7e9ca7e0c123f6551c1a3f0d4053ae",
   "machine": "machine/morphcapture",
   "layout": {
     "engine": 57,
@@ -18,8 +18,8 @@
   ],
   "patches": [
     {
-      "path": "integration/sdk-1.45/morph.patch",
-      "sha256": "a1e5f5f0ae2bac26fcc24c814e77c1b8e9fd22388364812bae63b96b4e07e4c5"
+      "path": "integration/sdk-1.46/morph.patch",
+      "sha256": "ea50501de680e0c9627a3cd3439600343dbb8a39dd2c886b064032052f4cffb2"
     }
   ],
   "repository": "https://github.com/erhenius/OP-XY-MORPH"

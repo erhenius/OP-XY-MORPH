@@ -10,7 +10,7 @@ import zipfile
 root = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description=__doc__)
 version = (root / 'VERSION').read_text().strip()
-default = root / 'release' / f'Morph-{version}-SDK1.45.zip'
+default = root / 'release' / f'Morph-{version}-SDK1.46.zip'
 parser.add_argument('output', nargs='?', type=Path, default=default)
 # Older scripts supplied a base bundle followed by an output path.
 parser.add_argument('legacy_output', nargs='?', type=Path, help=argparse.SUPPRESS)

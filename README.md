@@ -16,11 +16,13 @@ AUX is Morph's home for capture, routing, pad settings and transition time. Hold
 
 **SDK compatibility.** Morph rc3 with Elastic and transition timing through 32 bars is included in the Open-XY 0.0.8 / SDK 1.42 collection. For a standalone TE Builder import, choose the rc3 download matching your SDK in the table below. [Collection build and verification](https://github.com/erhenius/OP-XY-Mic-Trigger/blob/c6eddfa88a5ca1095d13f3c20a773ff55aa68e36/docs/BUILDING.md#sdk-142-collection-build)
 
-## SDK 1.45 source candidate
+## SDK 1.46 source
 
-The standalone recipe carries the Morph-specific controller adapter. Its host suite covers scene changes, Shift ownership, guarded writes, HUD priority and the hardware control model. Run `python3 tools/check_performance.py ../open-xy` against a clean SDK checkout. The adapter is independent of the pending [generic display proposal](https://github.com/etcetc000/open-xy/pull/637).
+**[Download the SDK 1.46 source ZIP](https://github.com/erhenius/OP-XY-MORPH/raw/refs/heads/main/release/Morph-1.5.0-rc3-SDK1.46.zip)** · [Open-XY v0.0.8.5](https://github.com/etcetc000/open-xy/tree/v0.0.8.5) · OP-XY OS 1.2.1
 
-The [Open-XY 0.0.8.2 source](https://github.com/etcetc000/open-xy/tree/v0.0.8.2) is pinned at `a87ae166`. Native firmware and hardware checks remain pending for this revision. Earlier release ZIPs retain their original SDK requirements.
+The host checks passed. The Linux Blackfin development build matched a fresh rebuild. Hardware testing is pending. This package contains source code. Supply your own stock OS for the build.
+
+The standalone recipe carries the Morph-specific controller adapter. Its host suite covers scene changes, Shift ownership, guarded writes, HUD priority and the hardware control model. Run `python3 tools/check_performance.py ../open-xy` against a clean SDK checkout. The adapter is independent of the [generic display proposal](https://github.com/etcetc000/open-xy/pull/637).
 
 ## AUX M2 sweep phrases
 
@@ -40,8 +42,10 @@ Hold the sweep still to hold the sound. All three phrases land exactly on A and 
 
 | SDK in your build | Morph bundle | Phrase validation |
 | --- | --- | --- |
+| Open-XY **1.46** | [1.5.0-rc3](release/Morph-1.5.0-rc3-SDK1.46.zip) | Host checks and development link passed. |
 | Open-XY **1.17** | [1.5.0-rc3 for SDK 1.17](release/Morph-1.5.0-rc3-SDK1.17.zip) | Eren verified the Elastic indicator fix on XY2. |
 | Open-XY **1.40** | [1.5.0-rc3](release/Morph-1.5.0-rc3.zip) | Host controller and display regressions passed. |
+| Open-XY **1.46** | [1.5.0-rc3](release/Morph-1.5.0-rc3-SDK1.46.zip) | Host checks and development link passed. |
 | Open-XY **1.17** | [1.5.0-rc2 for SDK 1.17](release/Morph-1.5.0-rc2-SDK1.17.zip) | Passed Eren’s OP-XY hardware test on XY2 with the Sweep2 collection. |
 | Open-XY **1.40** | [1.5.0-rc1 for SDK 1.40](release/Morph-1.5.0-rc1.zip) | Passed the host controller and display tests. Hardware feedback for the new phrases is from the 1.17 build. |
 

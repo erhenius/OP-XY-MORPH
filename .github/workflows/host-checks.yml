@@ -13,6 +13,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: etcetc000/open-xy
-          ref: a87ae1662429d27744a6ec8d82a89a70ff5445ff
+          ref: 2c4c7f426c7e9ca7e0c123f6551c1a3f0d4053ae
           path: open-xy-sdk
       - run: python3 tools/check_performance.py open-xy-sdk
