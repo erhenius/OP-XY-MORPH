@@ -67,7 +67,7 @@ def main():
     machine = root / "machine/morphcapture"
     sdk = args.sdk.resolve() / "sdk"
     platform = Path("sdk/platform/opxy-1.2.1")
-    flags = [args.cxx, "-std=c++11", "-O2", "-fsanitize=undefined",
+    flags = [args.cxx, "-std=c++17", "-O2", "-fsanitize=undefined",
              "-fno-sanitize-recover=undefined", "-I", sdk / "include", "-I", machine]
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
