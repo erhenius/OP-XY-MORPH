@@ -98,6 +98,8 @@ class Persistence {
     }
 
 public:
+    const ProjectSelection& view() const { return selection; }
+
     void reset(Project& s)
     {
         selection = {};
@@ -110,14 +112,27 @@ public:
         if (s.ready) {
             return selection.current();
         }
-        return io.capture(selection) && s.bind(selection, dry);
+        ProjectSelection next{};
+        return io.capture(next) && bindSelection(s, next, dry);
+    }
+    bool bindSelection(Project& s, const ProjectSelection& next, const i32 (*dry)[34])
+    {
+        if (!s.bind(next, dry)) {
+            return false;
+        }
+        selection = next;
+        return true;
     }
     // Keep A/B and both origins on a stock song change. Refresh S from the incoming
     // dry pattern. Only a genuine model change seeds new, frozen fallback values.
     bool follow(Project& s, PresetStorage io, const i32 (&dry)[8][34])
     {
         ProjectSelection next{};
-        if (!s.ready || !io.capture(next) || !next.sameAssignment(selection)) {
+        return io.capture(next) && followSelection(s, next, dry);
+    }
+    bool followSelection(Project& s, const ProjectSelection& next, const i32 (&dry)[8][34])
+    {
+        if (!s.ready || !next.sameAssignment(selection) || !next.current()) {
             return false;
         }
         for (u32 t = 0; t < 8; ++t) {

@@ -17,7 +17,7 @@ parser.add_argument("--sanitize", action="store_true")
 parser.add_argument("--legacy-sdk", type=Path, help="Checkout containing Morph's SDK 1.46 pin for byte comparison")
 args = parser.parse_args()
 sdk = args.sdk.resolve()
-sys.path[:0] = [str(sdk), str(sdk / "tests")]
+sys.path[:0] = [str(root), str(sdk), str(sdk / "tests")]
 from platform_fixture import copy_unit
 from test_extension_runtime import map_stock
 from tooling import boundary, local_platform, platform_files
@@ -113,3 +113,7 @@ with tempfile.TemporaryDirectory(prefix="morph-input-") as work:
                     "-o", binary], check=True)
     subprocess.run([binary, root.parents[1] / "tests/fixtures/gui2d28-slot16b.mab",
                     "1" if args.legacy_sdk else "0"], cwd=folder, check=True, timeout=60)
+
+# Exercise all six services in one real machine after the isolated codec checks.
+from check_controller import run as run_controller
+run_controller(sdk, args.cxx, args.sanitize)
