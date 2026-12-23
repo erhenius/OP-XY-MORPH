@@ -1,8 +1,8 @@
 # Morph controller on SDK 2
 
-This branch pairs [the complete Morph controller](controller/control.cpp) with
+The main branch pairs [the complete Morph controller](controller/control.cpp) with
 [Open-XY SDK 2 at e3a7058a](https://github.com/erhenius/open-xy/commit/e3a7058af99b0dba4b699156ca89b3a5b35a2f4c).
-Both repositories use `dev/sdk-2-morph-controller`. The branch is for
+Use Morph `main` with the SDK fork at `dev/sdk-2-morph-controller`. The pairing is for
 source development and host testing. The repository's main machine folder,
 1.46 patches, bundle manifest and release ZIP still target SDK 1.46.
 

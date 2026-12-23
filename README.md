@@ -14,11 +14,17 @@ Morph is a custom OP-XY machine that captures **A and B scenes across all eight 
 
 AUX is Morph's home for capture, routing, pad settings and transition time. Hold a selected instrument track to open its **Morph HUD**, where you can inspect and edit the captured scenes beside the sound controls.
 
-**SDK compatibility.** Morph rc3 with Elastic and transition timing through 32 bars is included in the Open-XY 0.0.8 / SDK 1.42 collection. For a standalone TE Builder import, choose the rc3 download matching your SDK in the table below. [Collection build and verification](https://github.com/erhenius/OP-XY-Mic-Trigger/blob/c6eddfa88a5ca1095d13f3c20a773ff55aa68e36/docs/BUILDING.md#sdk-142-collection-build)
+## SDK 2 on main
 
-## SDK 1.46 source
+Start with the [controller and build guide](integration/sdk-2/README.md). Use the [matching SDK 2 controller branch](https://github.com/erhenius/open-xy/commit/e3a7058af99b0dba4b699156ca89b3a5b35a2f4c). The controller uses services outside standard staging. Host tests passed for the eight-track sweep, HUD, storage and project reload. Hardware validation of this standalone build remains open.
 
-**[Download the SDK 1.46 source ZIP](https://github.com/erhenius/OP-XY-MORPH/raw/refs/heads/main/release/Morph-1.5.0-rc3-SDK1.46.zip)** · [Open-XY v0.0.8.5](https://github.com/etcetc000/open-xy/tree/v0.0.8.5) · OP-XY OS 1.2.1
+The [standalone 1.46 source](https://github.com/erhenius/OP-XY-MORPH/tree/40be0bbe67828bfdb0087dd11c42e683dbb0a6e3) contains the matching installer, artwork and earlier control guide.
+
+**Earlier collections.** Morph rc3 with Elastic and transition timing through 32 bars is included in the Open-XY 0.0.8 / SDK 1.42 collection. For a standalone TE Builder import, choose the rc3 download matching your SDK in the table below. [Collection build and verification](https://github.com/erhenius/OP-XY-Mic-Trigger/blob/c6eddfa88a5ca1095d13f3c20a773ff55aa68e36/docs/BUILDING.md#sdk-142-collection-build)
+
+## Legacy SDK 1.46 source
+
+**[Download the SDK 1.46 source ZIP](https://github.com/erhenius/OP-XY-MORPH/raw/40be0bbe67828bfdb0087dd11c42e683dbb0a6e3/release/Morph-1.5.0-rc3-SDK1.46.zip)** · [Open-XY v0.0.8.5](https://github.com/etcetc000/open-xy/tree/v0.0.8.5) · OP-XY OS 1.2.1
 
 The host checks passed. The Linux Blackfin development build matched a fresh rebuild. Hardware testing is pending. This package contains source code. Supply your own stock OS for the build.
 
@@ -136,13 +142,13 @@ Double-click K4 on AUX M1 or the ordinary instrument HUD to return immediately t
 
 Manual BYPASS stays bypassed when the LFO or recorded movement continues. Excluded tracks stay at their current sound, including when returning to S. See the [illustrated guide](docs/Morph-Quick-Reference.pdf) for source takeover, captures, SHIFT chords, preset compatibility and the full gesture reference.
 
-## Install or update
+## Install or update a legacy build
 
 The download includes the machine source, SDK manifest and illustrated guide. Follow the [installation instructions](docs/INSTALLATION.md).
 
 ## Development
 
-The catalog source path is [machine/morphcapture](machine/morphcapture). Run `python3 tools/package_manager.py` to rebuild the release bundle and `python3 tools/package_manager.py --check` to verify it against the checkout. To export source for local development, run `python3 tools/package_source.py`.
+For SDK 2, follow the [controller checks](integration/sdk-2/README.md). For the older bundle, the source path is [machine/morphcapture](machine/morphcapture). Run `python3 tools/package_manager.py` to rebuild the release bundle and `python3 tools/package_manager.py --check` to verify it against the checkout. To export source for local development, run `python3 tools/package_source.py`.
 
 The Trine A/B display is hardware-confirmed. The brief low-pass visual when holding Instrument with Trine selected is tracked in [validation notes](docs/VALIDATION.md).
 

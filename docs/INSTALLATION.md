@@ -1,5 +1,7 @@
 # Install Morph
 
+> For current development, use the [SDK 2 controller guide](../integration/sdk-2/README.md). The packaging and device instructions below refer to earlier releases. For the 1.46 build, start from the [matching source](https://github.com/erhenius/OP-XY-MORPH/tree/40be0bbe67828bfdb0087dd11c42e683dbb0a6e3).
+
 The Open-XY 0.0.8 / SDK 1.42 collection integrates Morph rc3 on stock OS 1.2.1, including Elastic pad response and transition times through 32 bars. Building this configuration requires the matching beta SDK, collection sources, layout and compiler. [SDK 1.42 collection requirements](https://github.com/erhenius/OP-XY-Mic-Trigger/blob/c6eddfa88a5ca1095d13f3c20a773ff55aa68e36/docs/BUILDING.md#sdk-142-collection-build)
 
 ## Standalone downloads

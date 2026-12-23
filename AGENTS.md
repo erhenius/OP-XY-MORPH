@@ -1,6 +1,6 @@
 # OP-XY CFW DEV / Morph
 
-Read README.md and docs/VALIDATION.md first. The current machine is machine/morphcapture. Current user controls are documented in docs/Morph-Quick-Reference.pdf and machine/morphcapture/QUICK_REFERENCE.md.
+Read README.md and docs/VALIDATION.md first. The default SDK 2 source is integration/sdk-2. Follow its README and use its pinned SDK for host tests. The 1.46 package uses machine/morphcapture. Current user controls are documented in docs/Morph-Quick-Reference.pdf and machine/morphcapture/QUICK_REFERENCE.md.
 
 - Preserve passing behaviour. gui2d28 passed the maintainer’s OP-XY hardware checks on Open-XY API 1.17, including stock song scene changes. gui2d25 is the immediate-bypass baseline. gui2d22 is the earlier hardware-tested Open-XY v0.0.7 release. gui2d14 is the hardware-confirmed smooth-sweep baseline. Consult docs/VALIDATION.md for current evidence.
 - Do not confuse AUX M3 sensitivity curves with instrument M3 filter outlines.

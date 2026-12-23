@@ -1,5 +1,9 @@
 # Validation and accepted state
 
+## SDK 2 controller on main
+
+The [pinned host suite](../integration/sdk-2/README.md) passed for movement, storage, the controller and display. Storage tests included 2,396 interruption points and project versions 1 to 11. The standalone SDK 2 controller still needs a hardware check. Older hardware results below apply to their named builds.
+
 ## AUX M2 Shift phrases on SDK 1.17 and 1.40
 
 Eren reported that Random, Zigzag and Jitter worked well on XY2 with the SDK 1.17 Sweep2 build. The public 1.17 machine ZIP is byte-for-byte identical to the one in that test kit. Its SHA-256 is `8c5daa686da141bdadb9ee52677a9894b5db6b3e7695be5311128cb9423e04a0`.
