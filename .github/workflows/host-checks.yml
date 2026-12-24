@@ -26,6 +26,8 @@ jobs:
           ref: 6a70c051a769662cd857a4bc16d0c1f31dafca32
           path: upstream
       - run: python3.12 -IB sdk2/prepare.py upstream "$RUNNER_TEMP/r31-sdk"
+      - run: python3.12 -IB sdk2/build.py "$RUNNER_TEMP/r31-sdk" --check
+      - run: python3.12 -IB sdk2/tests/build_recipe.py "$RUNNER_TEMP/r31-sdk"
       - run: python3.12 -IB sdk2/check.py "$RUNNER_TEMP/r31-sdk" --sanitize
         env:
           ASAN_OPTIONS: detect_leaks=0

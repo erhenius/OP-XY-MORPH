@@ -16,6 +16,10 @@ The maintainer confirmed the Morph project reload fix on an OP-XY running R31. T
 
 The 1.46 bundle still includes its original guide. Its package checks and separate host performance suite passed with the R31 guide in place.
 
+### Local build command
+
+The [public recipe](../sdk2/build.py) has offline checks for the exact prepared SDK tree, controller hashes, platform dependencies, example layout and stock catalog. [Build tests](../sdk2/tests/build_recipe.py) verify the command options against the pinned SDK and use synthetic inputs for archive checks, output protection, wrong stock rejection and rebuilt-image comparison. They never download tools or use firmware. The public launcher still needs an end-to-end Apple silicon build. It has no transfer operation.
+
 ## Earlier standalone SDK 2 controller
 
 The [pinned host suite](../integration/sdk-2/README.md) passed for movement, storage, the controller and display. Storage tests included 2,396 interruption points and project versions 1 to 11. The standalone SDK 2 controller still needs a hardware check. Older hardware results below apply to their named builds.
