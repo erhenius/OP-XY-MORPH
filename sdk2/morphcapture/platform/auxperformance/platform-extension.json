@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "id": "auxperformance",
+  "status": "prototype",
+  "sdk": {
+    "version": "2.0.0"
+  },
+  "profile": "opxy-1.2.1",
+  "units": [],
+  "hooks": [
+    {
+      "at": "0x8d58e818",
+      "expect": "ffe3dbfe",
+      "kind": "call",
+      "to": "sdk_aux_midi_control",
+      "reason": "AUX controller parameter CC dispatch"
+    },
+    {
+      "at": "0x8d5b27f6",
+      "expect": "ffe37526",
+      "kind": "call",
+      "to": "sdk_aux_pitch_contact",
+      "reason": "Physical pitch-pad contact dispatch"
+    }
+  ]
+}

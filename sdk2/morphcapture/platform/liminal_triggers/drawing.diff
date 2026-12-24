@@ -1,0 +1,41 @@
+--- a/sdk/platform/opxy-1.2.1/display/ExtendedDrawing.hpp
++++ b/sdk/platform/opxy-1.2.1/display/ExtendedDrawing.hpp
+@@ -7,6 +7,11 @@
+ // ScreenDrawing.hpp.
+ #pragma once
+ #include "Screen.hpp"
++#ifdef LIMINAL_SWEEP_REUSE
++extern "C" bool liminal_front_visible();
++extern "C" void liminal_front_presented(bool);
++extern "C" bool liminal_front_draw(opxy::draw::Text (&)[48]);
++#endif
+ #include "ScreenHeader.hpp"
+ #include "../player/NoteActivity.hpp"
+ #include "../audio/AmpEnvelope.hpp"
+@@ -223,6 +228,26 @@
+     /// @param elapsed Time since the previous update.
+     static void frame(Object* o, i32 elapsed) {
+         o->delta = elapsed;
++#ifdef LIMINAL_SWEEP_REUSE
++        if (liminal_front_visible()) {
++            if (!o->base.svg) { liminal_front_presented(false); return; }
++            // Do not call Morph's controller, take an AUX snapshot or advance
++            // any animation. Reuse only its actual SVG text leaves.
++            binding::display_reset(&extended_state,&extended_frame);
++            for (u32 i=0;i<Frame::node_count;++i) opxy::draw::hide(extended_frame,i);
++            for (u32 i=0;i<4;++i) {
++                opxy::draw::header(extended_frame,i," ");
++                extended_frame.paths[i].key=1;
++                for (u32 j=0;j<64;++j) extended_frame.paths[i].points[j]={0,0};
++            }
++            if (liminal_front_draw(extended_frame.texts) && binding::display_valid(&extended_frame)) {
++                Renderer::apply(o,extended_frame);
++                draw(&o->base);
++                liminal_front_presented(true);
++            } else liminal_front_presented(false);
++            return;
++        }
++#endif
+         Controls controls;
+         if (!(canvas ? canvas_controls(&o->base, controls) : refresh_controls(&o->base, controls))) return;
+         if (Machine::kit_controls) kit_cells(&o->base, controls);

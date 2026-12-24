@@ -1,5 +1,15 @@
 # Source provenance
 
+## R31 combined controller
+
+The default [source](../sdk2/morphcapture) combines Morph, Hocket, Print Player and Mic Triggers. The [source lock](../sdk2/source-lock.json) records the controller files and the resulting SDK files against [Open-XY 6a70c051](https://github.com/etcetc000/open-xy/commit/6a70c051a769662cd857a4bc16d0c1f31dafca32). The SDK and host fixtures are provided as separate patches. See [component notices](../LICENSES/).
+
+The public layout is a minimal example for one controller. The setup script, host checks, example layout and guides support this source release. It contains no installation image or device archive.
+
+The [screen previews](r31/) use the R31 display code with example controls and notes. [Morph frames](source/r31.cpp) use the controller panel. Hocket, Print Player and Mic Triggers use their own drawing routines. The GIFs illustrate control changes. They do not measure hardware timing.
+
+The [control text](source/r31-guide.json) feeds both the [web guide](QUICK_REFERENCE.md) and [printable reference](Morph-Quick-Reference.pdf). To regenerate them, install ReportLab 4 and DejaVu Sans, set `DEJAVU_DIR` to the directory containing the regular and bold TTF files if needed, and run `python3.12 -IB docs/source/guide_r31.py` from the repository root.
+
 ## Morph 1.4.0
 
 The controller changes come from the maintainer's hardware-tested Sweep2 build on API 1.17. They were ported onto Morph v12 at `5a0fd9e75bc96e1c8994dbbdbfe5e979c3b8fcdb` using the existing API 1.40 SDK pin `46fd94db1631ba9c146a854d2277399ea5885689` and its guarded store callbacks. See the [API 1.40 validation results](VALIDATION.md).

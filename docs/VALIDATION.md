@@ -1,6 +1,22 @@
 # Validation and accepted state
 
-## SDK 2 controller on main
+## R31 combined controller on SDK 2
+
+The [public host checks](INSTALLATION.md) passed against the pinned SDK with address and undefined-behavior sanitizers. Preparation matched the R31 source hashes for all 117 controller files and 40 SDK changes.
+
+| Area | Checked on the host |
+| --- | --- |
+| Morph | All 129 sweep positions on AUX and HUD against full redraws, sampler pages, track taps, eight-track movement, pad, MIDI, recording, mute, transitions and return to S. |
+| Projects | Controller reload, saved scene handling, BYPASS, muted tracks and pending transitions. |
+| Hocket | Note conflicts, six Spray tails per track, soft handoff, gain, timing, dry isolation and routing with the HUD closed. |
+| Print Player | Direct and player notes through Hocket into capture, printed pattern protection across reload and live input. |
+| Mic Triggers | Hum, Hold, Hit map, disarm, Follow and all 256 routing masks. |
+
+The maintainer confirmed the Morph project reload fix on an OP-XY running R31. The earlier combined builds also received playing tests for Hocket, Print Player, Mic Triggers and sweep smoothness. Those reports cover the development builds. The public source export has passed host checks only. These tests do not measure display rate, target CPU load or microphone response.
+
+The 1.46 bundle still includes its original guide. Its package checks and separate host performance suite passed with the R31 guide in place.
+
+## Earlier standalone SDK 2 controller
 
 The [pinned host suite](../integration/sdk-2/README.md) passed for movement, storage, the controller and display. Storage tests included 2,396 interruption points and project versions 1 to 11. The standalone SDK 2 controller still needs a hardware check. Older hardware results below apply to their named builds.
 

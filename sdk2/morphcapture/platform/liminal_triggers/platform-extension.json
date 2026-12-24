@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "id": "liminal_triggers",
+  "status": "prototype",
+  "sdk": {
+    "version": "2.0.0"
+  },
+  "profile": "opxy-1.2.1",
+  "requires": [
+    "liminal_mic",
+    "liminal_notes"
+  ],
+  "hooks": [],
+  "units": [
+    {
+      "source": "Instance.cpp",
+      "role": "gui"
+    },
+    {
+      "source": "MicController.cpp",
+      "role": "gui"
+    },
+    {
+      "source": "MicExchange.cpp",
+      "role": "audio"
+    },
+    {
+      "source": "MicAudio.cpp",
+      "role": "audio"
+    },
+    {
+      "source": "music.cpp",
+      "role": "audio"
+    },
+    {
+      "source": "menu.cpp",
+      "role": "gui"
+    },
+    {
+      "source": "core/mic_triggers.cpp",
+      "role": "audio"
+    },
+    {
+      "source": "core/settings.cpp",
+      "role": "audio"
+    },
+    {
+      "source": "NativePanel.cpp",
+      "role": "gui"
+    }
+  ],
+  "patches": [
+    {
+      "file": "transport.diff",
+      "baseline": {
+        "sdk/platform/opxy-1.2.1/telemetry/TelemetryNative.cpp": "df58a85dadb739fac43deecf97cc0afc69d1182b6dd3aa0954906301ea6e78d5"
+      }
+    },
+    {
+      "file": "controller.diff",
+      "baseline": {
+        "sdk/platform/opxy-1.2.1/track/TrackControl.cpp": "91433645624611e5239991fababebb7fed88b91d2669c6a3da8055dbef2e26d4"
+      }
+    },
+    {
+      "file": "drawing.diff",
+      "baseline": {
+        "sdk/platform/opxy-1.2.1/display/ExtendedDrawing.hpp": "4f621645421c9e4e4519485beef6e39e9c4c248d39b140bd87f50283cf48a86f"
+      }
+    }
+  ]
+}

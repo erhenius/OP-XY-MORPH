@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "id": "liminal_mic",
+  "profile": "opxy-1.2.1",
+  "sdk": {
+    "version": "2.0.0"
+  },
+  "status": "prototype",
+  "headers": "include",
+  "requires": [],
+  "hooks": [
+    {
+      "at": "0x8d4ff38c",
+      "expect": "fee3ecdf",
+      "kind": "call",
+      "to": "aux_lfo_mic_input_lane",
+      "reason": "Microphone input lane used in this block"
+    },
+    {
+      "at": "0x8d4ff3c8",
+      "expect": "00e300d8",
+      "kind": "call",
+      "to": "aux_lfo_observe_mic",
+      "reason": "Physical mic observer"
+    }
+  ],
+  "units": [
+    {
+      "source": "aux_lfo_element.cpp",
+      "role": "audio"
+    }
+  ]
+}

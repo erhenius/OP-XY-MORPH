@@ -1,0 +1,117 @@
+{
+  "schema": 2,
+  "id": "morphcapture",
+  "name": "Morph",
+  "parameters": [
+    {
+      "id": "blend",
+      "label": "A    ",
+      "default": 0,
+      "mapping": {
+        "kind": "linear",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "slot": 0,
+      "unit": "none",
+      "caption": "stock00to99"
+    },
+    {
+      "id": "width",
+      "label": "B    ",
+      "default": 0.5,
+      "mapping": {
+        "kind": "linear",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "slot": 1,
+      "unit": "none",
+      "caption": "stock00to99"
+    },
+    {
+      "id": "level",
+      "label": "S    ",
+      "default": 0.65,
+      "mapping": {
+        "kind": "linear",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "slot": 2,
+      "unit": "none",
+      "caption": "stock00to99"
+    },
+    {
+      "id": "motion",
+      "label": "Morph",
+      "default": 0.5,
+      "mapping": {
+        "kind": "linear",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "slot": 3,
+      "unit": "none",
+      "caption": "stock00to99"
+    }
+  ],
+  "presets": {},
+  "resources": {
+    "voiceBytes": 4,
+    "voiceAlignment": 4,
+    "voiceCapacity": 1,
+    "sharedBytes": 0,
+    "outputPeakQ31": 1073741824,
+    "display": {
+      "stateBytes": 2228,
+      "stateAlignment": 4,
+      "paths": 4,
+      "points": 64,
+      "nodes": 371,
+      "texts": 48,
+      "palette": 8,
+      "fullCanvas": 1
+    },
+    "trackControl": {
+      "stateBytes": 7784,
+      "stateAlignment": 4,
+      "unique": true,
+      "aux": [
+        12
+      ],
+      "savedBytes": 7324,
+      "sharedLfo": true,
+      "writes": [
+        "store",
+        "play"
+      ],
+      "presetPrefix": "morph"
+    }
+  },
+  "savedOrder": {
+    "parameters": [
+      [
+        "blend",
+        false,
+        []
+      ],
+      [
+        "width",
+        false,
+        []
+      ],
+      [
+        "level",
+        false,
+        []
+      ],
+      [
+        "motion",
+        false,
+        []
+      ]
+    ],
+    "shift": []
+  }
+}

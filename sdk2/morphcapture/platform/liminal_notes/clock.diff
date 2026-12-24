@@ -1,0 +1,88 @@
+--- a/sdk/platform/opxy-1.2.1/extension/ExtensionStock.cpp
++++ b/sdk/platform/opxy-1.2.1/extension/ExtensionStock.cpp
+@@ -12,6 +12,18 @@
+ #include "SynthControls.hpp"
+ 
+ extern "C" {
++void liminal_playing_delta(opxy::u32);
++opxy::u32 liminal_live_begin(opxy::u32,opxy::u32,opxy::u32,const void*);
++void liminal_live_end(opxy::u32);
++void liminal_owner_tick();
++bool liminal_front_key(const opxy::u32*,bool,bool);
++bool liminal_front_piano(opxy::u32,opxy::u32,opxy::u32);
++void liminal_front_stop();
++bool liminal_print_system();
++void liminal_tempo_replay(const opxy::u32*);
++void liminal_owner_stop();
++void liminal_controller_wake();
++void liminal_transport_stop();
+ #ifndef OPXY_PLAIN_EXTENSIONS
+ /// @brief Publish the external-input controls once per controller tick.
+ void sdk_live_input_gui_tick() __asm__("sdk_live_input_gui_tick");
+@@ -201,8 +213,10 @@
+ /// @param controller Active controller borrowed from stock.
+ /// @param elapsed Time since the previous update.
+ void sdk_extensions_controller_update(u32 controller, u32 elapsed) {
++    liminal_controller_wake();
+     extensions_sync();
+     stock<void(u32, u32)>(0x8d5986b8)(controller, elapsed);
++    liminal_owner_tick();
+ #ifdef OPXY_PLAIN_EXTENSIONS
+     extensions_sync();
+ #else
+@@ -214,6 +228,7 @@
+ /// @param state Bookkeeping preserved between calls.
+ /// @param delta Signed change relative to the preceding update.
+ void sdk_extensions_recorder_tick(u32 state, u32 delta) {
++    liminal_playing_delta(delta);
+     extensions_recording_tick(delta);
+     stock<void(u32, u32)>(0x8d590b0a)(state, delta);
+ }
+@@ -221,6 +236,9 @@
+ /// @param controller Active controller borrowed from stock.
+ void sdk_extensions_stop(u32 controller) {
+     stock<void(u32)>(0x8d591964)(controller);
++    liminal_front_stop();
++    liminal_transport_stop();
++    liminal_owner_stop();
+     // Observe Stop even when an external Stop/Start pair arrives in one update.
+     // Both stock playing flags are already clear at this call site.
+     extensions_sync();
+@@ -237,13 +255,16 @@
+ void sdk_extensions_live_note_on(u32 controller, u32 track, u32 note, u32 a3, u32 a4,
+                         u32 velocity, u32 a6, u32 a7, u32 low, u32 high, u32 flags,
+                         const void* event) {
++    if (!event && a7==1 && liminal_front_piano(track,note,velocity)) return;
+     if (sdk_control_activity) sdk_control_activity(track, note, velocity, true);
+     extensions_input_activity(track, note, velocity, true);
++    const u32 origin = liminal_live_begin(track,note,a7,event);
+     const LiveInput previous = live_input;
+     live_input = {track, note, velocity, flags, true};
+     stock<void(u32,u32,u32,u32,u32,u32,u32,u32,u32,u32,u32,const void*)>(0x8d595738)
+         (controller,track,note,a3,a4,velocity,a6,a7,low,high,flags,event);
+     live_input = previous;
++    liminal_live_end(origin);
+ }
+ /// @brief Record the note that passed stock admission.
+ /// @param track Zero-based stock track index.
+@@ -265,6 +286,7 @@
+ /// @param event Incoming event borrowed until return.
+ void sdk_extensions_live_note_off(u32 controller, u32 track, u32 note, u32 a3, u32 flags,
+                          const void* event) {
++    if (!event && a3==1 && liminal_front_piano(track,note,0)) return;
+     if (sdk_control_activity) sdk_control_activity(track, note, 0, false);
+     extensions_selected_note_off(track, note);
+     stock<void(u32,u32,u32,u32,u32,const void*)>(0x8d595420)(controller,track,note,a3,flags,event);
+@@ -315,6 +337,12 @@
+ #ifdef OPXY_INSTRUMENT_INPUT
+     if (sdk_instrument_input.key && sdk_instrument_input.key(event[0], event[1] != 0, true)) return;
+ #endif
++    const bool opening=event[0]==1 && event[1] && byte(kInputEnabled) && !word(0x840a0528);
++    const bool system=opening && !shift_held() && liminal_print_system();
++    if (liminal_front_key(event,opening && (shift_held() || unmodified(event[0])),system)) return;
++    liminal_tempo_replay(event);
++}
++void liminal_tempo_replay(const u32* event) {
+     const ControlRouter::Host host = {extensions_modifier, extensions_chord, forward_control, claimed_control};
+     control_router.route(event, byte(kInputEnabled) != 0, unmodified(event[0]), normal_controls(), host);
+ }

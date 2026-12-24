@@ -6,7 +6,7 @@ from reportlab.lib.colors import HexColor
 from reportlab.platypus import Paragraph
 from reportlab.lib.styles import ParagraphStyle
 import fitz
-R=Path(__file__).resolve().parent; A=R/'assets'; OUT=R.parent/'Morph-Quick-Reference.pdf'
+R=Path(__file__).resolve().parent; A=R/'assets'; OUT=R.parent/'legacy/Morph-Quick-Reference.pdf'
 pdfmetrics.registerFont(TTFont('LS','/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf'))
 pdfmetrics.registerFont(TTFont('LSB','/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf'))
 W,H=842,595;BG='#121011';FG='#eeeeee';MUT='#b3b3b5';LINE='#454347'

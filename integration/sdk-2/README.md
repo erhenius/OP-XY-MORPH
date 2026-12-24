@@ -1,8 +1,10 @@
-# Morph controller on SDK 2
+# Earlier standalone Morph controller on SDK 2
 
-The main branch pairs [the complete Morph controller](controller/control.cpp) with
+The current [R31 controller](../../sdk2/morphcapture) has its own [setup guide](../../docs/INSTALLATION.md) and [controls](../../docs/QUICK_REFERENCE.md). The following instructions apply to the standalone version only.
+
+This standalone version pairs [the complete Morph controller](controller/control.cpp) with
 [Open-XY SDK 2 at e3a7058a](https://github.com/erhenius/open-xy/commit/e3a7058af99b0dba4b699156ca89b3a5b35a2f4c).
-Use Morph `main` with the SDK fork at `dev/sdk-2-morph-controller`. The pairing is for
+Use this directory with the SDK fork at `dev/sdk-2-morph-controller`. The pairing is for
 source development and host testing. The repository's main machine folder,
 1.46 patches, bundle manifest and release ZIP still target SDK 1.46.
 

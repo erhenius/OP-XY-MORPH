@@ -1,0 +1,99 @@
+--- a/sdk/platform/opxy-1.2.1/track/TrackControl.cpp
++++ b/sdk/platform/opxy-1.2.1/track/TrackControl.cpp
+@@ -390,7 +390,9 @@
+ /// @param values Native motion and detents.
+ /// @param physical True on the sample-page path.
+ /// @return Whether the controller claimed this movement.
++extern "C" bool liminal_front_turn(u32,const i32*);
+ bool panelTurn(u32 track, u32 index, const i32* values, bool physical) {
++    if (liminal_front_turn(index,values)) return true;
+     return panel.turn(track, index, values, physical, currentProvider());
+ }
+ 
+@@ -414,7 +416,20 @@
+ /// @brief Revalidate the AUX assignment at frame time, even between GUI ticks.
+ /// @param selected Source page, or zero when outside the compositor table.
+ /// @param offer Frame-local response. A zero page leaves the stock traversal intact.
++// Use the SDK's selected-page handoff. Its compositor owns activation and slot order.
++extern "C" bool liminal_front_visible();
++bool offerMenu(opxy::u32 selected, opxy::platform::InstrumentOffer& offer) {
++    if (!selected || !liminal_front_visible()) return false;
++    offer.page = 228; // Verified in the XY2 layout before packing.
++    return true;
++}
++
+ void offerScreen(u32 selected, InstrumentOffer& offer) {
++    if (offerMenu(selected,offer)) {
++        panel.select({});
++        return;
++    }
++    if (!activeScreen.machine) return;
+     if (word(kProjectLoading) || !word(0x840a0524) ||
+         owner(activeScreen.host) != activeScreen.machine || muted(activeScreen.host)) {
+         bindScreen({});
+@@ -489,7 +504,7 @@
+ #endif
+     if (activeScreen.hooks.selected) activeScreen.hooks.selected({}, false);
+     activeScreen = next;
+-    sdk_instrument_screen = next.machine ? offerScreen : nullptr;
++    sdk_instrument_screen = offerScreen;
+ }
+ #endif
+ 
+@@ -579,11 +594,33 @@
+ /// @param track Zero-based stock track index.
+ /// @param pitch Note or increment provided by the caller.
+ /// @param velocity Note attack intensity.
+-void note_on(u32 track, u32 pitch, u32 velocity) {
++void note_on(u32 track, u32 pitch, u32 velocity, u32 flags=0) {
+     const __UINT64_TYPE__ now = stock<__UINT64_TYPE__(u32)>(0x8d59357c)(kController);
+     stock<void(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, const void*)>(0x8d595738)(
+         kController, track, pitch, 0xf0, 0, velocity, 0, kNoteSource, static_cast<u32>(now),
+-        static_cast<u32>(now >> 32), 0, nullptr);
++        static_cast<u32>(now >> 32), flags, nullptr);
++}
++extern "C" u32 liminal_mic_begin(u32,u32);
++extern "C" void liminal_live_end(u32);
++extern "C" bool liminal_instrument_room(unsigned track,unsigned pitch) {
++    return track<control::tracks && pitch<128 && !word(kProjectLoading) &&
++           byte(kNoteTableCount)<kNoteTableLimit;
++}
++extern "C" int liminal_first_note(unsigned track) {
++    if (track>=8 || word(kProjectLoading)) return -1;
++    const i32 octave=stock<i32(u32)>(0x8d58f65c)(track);
++    return octave>=-4 && octave<=4 ? 53+12*int(octave) : -1;
++}
++extern "C" void liminal_instrument_note(unsigned track,unsigned pitch,unsigned velocity,unsigned flags) {
++    if (track>=8 || pitch>=128 || velocity>127 || word(kProjectLoading)) return;
++    if (velocity) {
++        const u32 previous=liminal_mic_begin(track,pitch);
++        note_on(track,pitch,velocity,flags);
++        liminal_live_end(previous);
++    } else {
++        stock<void(u32, u32, u32, u32, u32, const void*)>(0x8d595420)(kController, track, pitch,
++                                                                  kNoteSource, flags, nullptr);
++    }
+ }
+ /// @brief Ends held note i; the last held note takes its place.
+ /// @param i Zero-based iteration position.
+@@ -886,10 +923,12 @@
+ }
+ 
+ /// @brief Dispatch GUI-side work once per stock controller update.
++extern "C" void liminal_front_tick();
+ extern "C" void sdk_gui_tick() {
+     sdk_control_activity = receive_input_note;
+     stock<void()>(0x8d580074)();
+     ++gui_ticks;
++    liminal_front_tick();
+     sdk_synth_pages();
+     if (!sdk_control_machine_count && !applied_count) return;
+     // The turn hooks (SynthControls.cpp) reach this service through a pointer,
+@@ -897,6 +936,7 @@
+     sdk_control_turn = sdk_control_turn_offer;
+ #ifdef OPXY_INSTRUMENT_INPUT
+     sdk_instrument_input = {panelKey, panelTurn};
++    if (!sdk_instrument_screen) sdk_instrument_screen = offerScreen;
+ #endif
+     // The aux service still keeps a held track's mark while a project loads.
+     if (sdk_aux.tick) sdk_aux.tick();

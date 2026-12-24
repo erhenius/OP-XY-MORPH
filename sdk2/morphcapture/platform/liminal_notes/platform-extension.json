@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "id": "liminal_notes",
+  "status": "prototype",
+  "profile": "opxy-1.2.1",
+  "sdk": {
+    "version": "2.0.0"
+  },
+  "requires": [],
+  "hooks": [
+    {
+      "site": "recorder.tick",
+      "to": "liminal_recording_tick"
+    }
+  ],
+  "patches": [
+    {
+      "file": "clock.diff",
+      "baseline": {
+        "sdk/platform/opxy-1.2.1/extension/ExtensionStock.cpp": "01b7201a60465bb3e043e236c7788f4c2a04694827848afcc61012e449a2d677"
+      }
+    }
+  ],
+  "units": [
+    {
+      "source": "InstrumentDelivery.cpp",
+      "role": "sequencer"
+    },
+    {
+      "source": "NativeNotes.cpp",
+      "role": "sequencer"
+    },
+    {
+      "source": "PanelDelivery.cpp",
+      "role": "sequencer"
+    },
+    {
+      "source": "FinalOutput.cpp",
+      "role": "sequencer"
+    },
+    {
+      "source": "FinalService.cpp",
+      "role": "sequencer"
+    },
+    {
+      "source": "ClockTap.cpp",
+      "role": "hook"
+    },
+    {
+      "source": "SprayAudio.cpp",
+      "role": "audio"
+    }
+  ]
+}

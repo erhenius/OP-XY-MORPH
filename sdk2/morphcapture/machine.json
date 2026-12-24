@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "sdk": "^2.0",
+  "kind": "controller",
+  "experimental": [
+    "instrumentScreen",
+    "instrumentInput",
+    "instrumentMapping",
+    "guardedEdits",
+    "performanceSources",
+    "presetStorage"
+  ],
+  "description": "Morph controller for SDK 2 development. Unique AUX 4 assignment.",
+  "platformExtensions": [
+    "platform/auxperformance",
+    "platform/liminal_notes",
+    "platform/liminal_mic",
+    "platform/liminal_triggers"
+  ]
+}

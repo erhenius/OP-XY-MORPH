@@ -19,7 +19,7 @@ args = parser.parse_args()
 out = args.legacy_output or args.output
 manifest = json.loads((root/'machine-bundle.json').read_bytes())
 files = {'machine-bundle.json': (root/'machine-bundle.json').read_bytes(),
-         'Morph-Quick-Reference.pdf': (root/'docs/Morph-Quick-Reference.pdf').read_bytes()}
+         'Morph-Quick-Reference.pdf': (root/'docs/legacy/Morph-Quick-Reference.pdf').read_bytes()}
 machine = root / manifest['machine']
 if (machine / 'VERSION').read_text().strip() != version or manifest['name'] != f'Morph-{version}':
     parser.error('Root, machine and bundle versions must agree')

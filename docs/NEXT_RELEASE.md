@@ -1,3 +1,5 @@
+> Historical notes for standalone Morph. See the [R31 controls](QUICK_REFERENCE.md) and [current SDK 2 setup](INSTALLATION.md).
+
 # Morph 1.5.0-rc2 on SDK 1.17
 
 The Sweep2 build adds the three AUX M2 Shift phrases and their icons. It passed the XY2 hardware test. Use the SDK-specific ZIP in the [installation guide](INSTALLATION.md).

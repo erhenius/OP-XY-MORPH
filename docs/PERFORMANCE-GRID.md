@@ -1,3 +1,5 @@
+> Historical notes for standalone Morph. See the [R31 controls](QUICK_REFERENCE.md) and [current SDK 2 setup](INSTALLATION.md).
+
 # Morph performance grids
 
 Implementation record and hardware acceptance for `1.4.0-dev-gui2d25`. The existing machine ID is `morphcapture`, the instrument HUD page is 219 and the SDK API is 1.17. The audio engine and voice callback are identical to gui2d22.

@@ -3,7 +3,7 @@ on: [push, pull_request]
 permissions:
   contents: read
 jobs:
-  source:
+  sdk-146:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -16,3 +16,16 @@ jobs:
           ref: 2c4c7f426c7e9ca7e0c123f6551c1a3f0d4053ae
           path: open-xy-sdk
       - run: python3 tools/check_performance.py open-xy-sdk
+  r31:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: etcetc000/open-xy
+          ref: 6a70c051a769662cd857a4bc16d0c1f31dafca32
+          path: upstream
+      - run: python3.12 -IB sdk2/prepare.py upstream "$RUNNER_TEMP/r31-sdk"
+      - run: python3.12 -IB sdk2/check.py "$RUNNER_TEMP/r31-sdk" --sanitize
+        env:
+          ASAN_OPTIONS: detect_leaks=0
