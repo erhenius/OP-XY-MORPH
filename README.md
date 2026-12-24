@@ -1,57 +1,166 @@
 <div align="center">
-  <img src="docs/images/morph-logo.png" alt="Morph" width="200">
+  <img src="docs/images/morph-logo.png" alt="Morph" width="172">
   <h1>Morph for OP-XY</h1>
   <p><strong>Move between two sounds across eight tracks with one gesture.</strong></p>
-  <p><a href="docs/QUICK_REFERENCE.md#1-morph-on-aux-4">Play Morph</a> · <a href="docs/Morph-Quick-Reference.pdf">Printable controls</a> · <a href="docs/INSTALLATION.md">Build from source</a></p>
-  <img src="docs/r31/sweep.gif" width="480" alt="The Morph marker moves between the filled A circle and the outlined B circle">
+  <p><a href="docs/Morph-Quick-Reference.pdf">40-page illustrated guide</a> · <a href="docs/QUICK_REFERENCE.md">Web reference</a> · <a href="docs/INSTALLATION.md">Build Morph</a></p>
+  <img width="480" src="docs/r31/sweep.gif" alt="Morph travels between the filled A circle and the outlined B circle">
 </div>
 
-Morph is a performance controller for the OP-XY. Capture two versions of a sound, choose which tracks move together and play the transition with K4, the pressure pad or MIDI. Give the bass a slow rise, bring the chords in late and leave the drums untouched.
+**Morph R31 is one SDK 2 machine.** Select **Morph on AUX 4** once. It includes **Hocket, Print Player and Mic Triggers**. Each has its own controls. You can play Morph on its own and leave the other three idle.
 
-Morph lives on **AUX 4**. Its instrument overlay, or HUD, lets you edit either scene directly from the track you are playing.
+Build the [integrated controller](sdk2/morphcapture) from this repository. Leave the three standalone packages out of an R31 build. The four entries in the [platform extension list](sdk2/morphcapture/machine.json) provide internal services. The controller uses one AUX assignment and leaves the instrument player slots available.
+
+| I want to… | Start here | Reference |
+| --- | --- | --- |
+| Sweep between A and B, then return to S | AUX 4 → Morph → M1 | [Morph · pp. 3–9](docs/QUICK_REFERENCE.md#1-morph-on-aux-4) |
+| Edit the sound I am playing | Tap the active instrument track again | [Instrument HUD · pp. 10–14](docs/QUICK_REFERENCE.md#2-the-instrument-hud) |
+| Route notes, build an Arp or play Spray | Instrument HUD → M4 | [Hocket · pp. 15–23](docs/QUICK_REFERENCE.md#3-hocket) |
+| Turn a performance into pattern notes | Hold Tempo for one second | [Print Player · pp. 24–31](docs/QUICK_REFERENCE.md#4-print-player) |
+| Sing or tap a sound to trigger notes | Shift + Tempo | [Mic Triggers · pp. 32–40](docs/QUICK_REFERENCE.md#5-mic-triggers) |
+
+K1–K4 are the knobs above the screen. M1–M4 are the page keys below it. T1–T8 are the instrument tracks. The images use the R31 renderer. The GIFs illustrate gestures and menu changes.
 
 ## Your first sweep
 
-On a system running Morph R31, select **Morph** on AUX 4. K1–K4 are the knobs above the screen. M1–M4 are the page keys below it.
+Try a sustained sound on T1. Keep the drums outside the sweep so you can hear the change.
 
-1. On **M2**, use the knobs to include the tracks you want to move. Press any knob to switch between tracks 1–4 and 5–8.
-2. On **M1**, press **K3** to keep your current sound as **S**. Press **K1** to capture **A**.
-3. Edit the sound on an instrument track. Return to AUX 4 → M1 and press **K2** to capture **B**.
-4. Turn **K4** to sweep. Press it to switch between LIVE and BYPASS. Double-press for an immediate return to S.
+1. Select **Morph on AUX 4**. On **M2**, turn K1 clockwise to include T1 in the first bank. Turn the other tracks off for this example. Press any knob to swap banks.
+2. On **M1** in BYPASS, press **K3** to keep the current sound as **S**. Press **K1** to capture **A**.
+3. On T1, open the filter or lengthen the decay. Return to AUX 4 → M1 and press **K2** to capture **B**.
+4. Turn **K4** to sweep. Press it to switch between LIVE and BYPASS. Double-press within 350 ms to return to S immediately.
 
-**S is your return sound.** The middle of the sweep is its origin. You can move back to the origin and stay LIVE, or bypass Morph to hear S.
+<img src="docs/r31/aux1_live.png" width="380" alt="LIVE with a red position marker between A and B"> <img src="docs/r31/aux1_bypass.png" width="380" alt="BYPASS shown in red hatching">
 
-## Shape the movement
+**Read the circles.** The filled circle is A and the outline is B. The red marker shows the sweep. The centre is the sweep origin. **S is the sound you set for bypass.** Try a dry S with two heavily processed endpoints to hear the difference.
 
-| AUX 4 | What to try |
+### Make the movement your own
+
+<img src="docs/r31/aux_phrase_bank.png" width="380" alt="The eight track phrases in the M2 Shift view"> <img src="docs/r31/aux3_live.png" width="380" alt="Pressure response and transition time on M3">
+
+| Control | What to listen for |
 | --- | --- |
-| **M1 · Scenes** | While playing, hold Record and turn K4 to record the sweep. |
-| **M2 · Tracks** | Hold Shift and turn a track's knob to choose how it moves. Try Linear on one track and Stagger on another. |
-| **M3 · Feel** | Use K1 to assign the pressure pad to Morph. Try Elastic for a return on lift. Set the transition time with K4. |
-| **M4 · LFO** | Use the stock LFO for repeating movement. |
+| **AUX M2 · Shift + turn** | Set the bass to Push and the chords to Pull. The bass moves first. Try Stagger, Accent, Random, Zigzag or Jitter on a single track. |
+| **AUX M3 · K1 and K2** | Press K1 to assign the pad to Morph. Turn K1 for Normal or Elastic. K2 sets speed and a press changes the curve. In Normal at Instant, tap the same side again to return to the origin and stay LIVE. |
+| **AUX M3 · K3 and K4** | K3 adjusts the sensitivity of the HUD sweep. K4 sets transition time from Cut to 32 bars. |
+| **AUX M1 · Record + K4** | While playing, hold Record and turn K4 to record movement. The pad and MIDI can still be used for live expression. |
+| **CC15 in LIVE** | Send to AUX 4, normally MIDI channel 12. Values 0 and 127 reach A and B. Both 63 and 64 return to the origin. |
 
-<img src="docs/r31/aux_phrase_bank.png" width="360" alt="Eight tracks with individual Morph phrases"> <img src="docs/r31/aux3_live.png" width="360" alt="Pressure response and transition time">
+### Edit on the instrument
 
-## Edit a sound while you play
+Tap the instrument key you already have selected. The HUD opens on the current page. Tap again or switch instruments to close it. A long hold leaves the normal track menu available.
 
-Briefly tap the **already selected instrument key**. Morph opens on the current page. M1 edits the instrument, M2 the envelopes and M3 the filter. Press K2 to switch between A and B. Hold and turn K4 to sweep. Tap the track again to close.
+<img src="docs/r31/hud1.png" width="380" alt="M1 instrument parameters for A and B"> <img src="docs/r31/hud2.png" width="380" alt="M2 amp and filter envelope comparison">
 
-On **Shift + M1** in the HUD, use K1 and K2 to choose a grid action. Turn K3 to pick one of 16 memories. Tap K3 to load or hold it until the progress bar fills to save. [All HUD gestures](docs/QUICK_REFERENCE.md#2-the-instrument-hud)
+<img src="docs/r31/hud3.png" width="380" alt="M3 low-pass filter comparison"> <img src="docs/r31/hud_memory.png" width="380" alt="Shift on HUD M1 with action grid on the left and memory 05 highlighted on the right">
 
-<img src="docs/r31/hud1.png" width="360" alt="Morph's instrument overlay with A and B values"> <img src="docs/r31/hud_memory.png" width="360" alt="Morph actions on the left and memory slots on the right">
+On **M1–M3**, turn to edit. Press **K2** to switch between A and B, **K3** to set S or **K4** to switch LIVE and BYPASS. **Hold and turn K4** to sweep. M2 switches envelope banks with K1. Opening M3 keeps a disabled filter off.
 
-Save the project with playback stopped and any Print or Mic menu closed. Keep its `.xy` and `.oxy` files together. Morph recalls the saved scenes in BYPASS.
+**Hold Shift on HUD M1** for the two grids.
+
+| Gesture | Result |
+| --- | --- |
+| Press K1 + K2 or K2 + K3 together | Capture A or B on the current track. |
+| Press K1 + K3 together | Switch between the current Track and Global, which uses the AUX M2 selection. |
+| Turn K1 and K2, then press either | Select a row and column in the left grid and apply it. Use Limits, Fan, Random A or Random B on All, Synth, Filter or Envelopes. Set amounts on AUX M3 with Shift. |
+| Turn K3, then tap it | Pick one of 16 memories on the right. A tap under 250 ms loads the slot. |
+| Hold K3 until the bar fills | Release K3 at 800 ms or later to save. Keep Shift held. An intermediate hold cancels. |
+| Turn or press K4 | Sweep or switch LIVE and BYPASS while Shift is down. |
+
+[Detailed controls and project recall](docs/QUICK_REFERENCE.md#2-the-instrument-hud)
+
+## Hocket
+
+A single note on T1 can play a bass, start an arpeggio on T2 and send a delayed answer to T3. Hocket sits **after** the selected player. With no player, it takes played or sequenced notes directly.
+
+**Open it** · Select an instrument. Tap that track key again to latch the HUD and press **M4**. AUX 4 M4 is still the stock LFO. Hocket keeps running when the HUD closes.
+
+<img src="docs/r31/hocket.gif" width="480" alt="Hocket playhead, handoffs, interval editor and Spray">
+
+| On the playhead | Turn | Press |
+| --- | --- | --- |
+| **K1** | Off, Note, Spray or Arp | In Arp or Spray, send the incoming Root or the generated Steps. |
+| **K2** | Note velocity split, Arp swing or Spray nudge | Open the semitone editor. |
+| **K3** | Phrase rate from 1/32 to 1/2, including dotted values | Arp Once or Repeat. Spray decay from 250 ms to 5 s. |
+| **K4** | Phrase gate from 5% to 100% | Skip disabled steps or keep them as rests. |
+
+**Try a split.** Choose Note. Hold Shift and turn K1 for T2, K2 for its delay, K3 for T3 and K4 for its delay. Set Vel fork to 64. Notes at 64 or above go to T2 and softer notes go to T3. Turn the fork Off to send to both. The source still sounds.
+
+**Build a phrase.** Choose Arp or Spray. The phrase replaces the held root on the source. Press K2 to edit intervals. Turn K1–K4 for steps 1–4, or hold Shift for steps 5–8. Press K4 to switch pitch and step activity. Press K1 to change order. K2 returns to the playhead.
+
+<img src="docs/r31/editor.png" width="380" alt="Eight intervals with steps one to four enabled"> <img src="docs/r31/capture.png" width="380" alt="Keyboard capture after two notes">
+
+**Play the intervals in.** Press K3 in the editor, play up to eight notes, then press K3 to keep or K4 to cancel. The first note sets zero. In Spray, release a note to hear the tail. Six released phrases can fade on each track. The seventh retires the oldest with a short handoff.
+
+[Hocket reference · pp. 15–23](docs/QUICK_REFERENCE.md#3-hocket) · [Integrated source](sdk2/morphcapture/NoteRoutes.hpp) · [Standalone development](https://github.com/erhenius/OP-XY-HOCKET)
+
+## Print Player
+
+Keep a phrase after it happens. Print Player captures the resulting notes across all eight instrument tracks. Choose the parts you want and turn them into editable pattern copies.
+
+**Open it** · With recording off, play one complete pass. The default is two bars. On an instrument track, hold **Tempo for one second**. Print Player selects the last complete pass when you press the key. A short tap keeps the normal Tempo action.
+
+<img src="docs/r31/print.gif" width="480" alt="Print Player settings, scope and audition screens">
+
+| Main page | What it does |
+| --- | --- |
+| **M1 or turn K1** | Select Current, All or Selected. In Selected, tap T1–T8 to change the lit tracks. |
+| **M2** | Open Settings. M1 toggles capture. M2 and M3 shorten or lengthen the pass from 1/4 to 16 bars. M4 goes back. Play another complete pass after a change. |
+| **Turn K2** | Align the first selected attack to a sixteenth, then shift the whole passage in sixteenths. Press K2 for the original Raw timing. |
+| **M3** | Audition or stop. Listen at the join and check the first note. |
+| **M4** | Print the selected tracks into new pattern copies. The original patterns remain available. |
+| **Shift + M2** | Undo the last print on the main page. Reopen with Tempo before editing the copies or changing scenes. |
+
+**Keep a delayed answer.** If T1 sends a phrase to T2, select both before turning K2. The same offset moves both tracks and keeps the delay between them. Press M3 to check it. Hold Tempo again to leave without writing.
+
+<img src="docs/r31/print-settings.png" width="380" alt="Capture enabled for a two-bar pass"> <img src="docs/r31/audition.png" width="380" alt="Audition running with M3 showing Stop">
+
+**After printing**, the copies bypass the generator and retain its settings. Printed notes skip repeat processing by Hocket. Live keys still work through Hocket. A print stores notes and timing. Use AUX M1 with Record + K4 to record a Morph sweep separately.
+
+Check that each selected track has a free pattern slot. If a long or dense pass exceeds the format, shorten the capture window and play a fresh pass.
+
+[Print Player reference · pp. 24–31](docs/QUICK_REFERENCE.md#4-print-player) · [Integrated source](sdk2/morphcapture/platform/liminal_notes/pp_writer.hpp) · [Standalone development](https://github.com/erhenius/OP-XY-Print-Player)
+
+## Mic Triggers
+
+Play an instrument with your voice or teach a sound to trigger a key. The internal mic works independently of the AUX 5 monitor.
+
+**Open it** · Select an instrument and press **Shift + Tempo**. Release Shift. Hum is highlighted on first use. Press **K2** to activate it. Look for Active beside the selected mode.
+
+<img src="docs/r31/mic.gif" width="480" alt="Mic Triggers mode, routing, Hum and Hit pages">
+
+| Page | Controls |
+| --- | --- |
+| **M1 · Mode** | Turn K1 to scroll and press K2 for Hum, Hit or Off. Closing the menu leaves the active mode running. |
+| **M2 · Route** | With all eight switches Off, the mic follows the active instrument. Turn a knob clockwise to include a fixed track or counterclockwise to remove it. Press any knob for the other bank. Clear every selection to follow again. |
+| **M3 · Settings** | K1 selects a row. Press K2 to open or toggle. Turn K2 to adjust. Set Hold, Scale lock, Root and Scale, then open Hum settings or the Hit sound map. |
+| **M4 · Back** | Step out of the current menu. Shift + Tempo closes the panel. Choose Off on M1 to stop listening. |
+
+**Hold a melody.** Enable Hum and Hold on a sustaining patch. Sing C, then E, then go quiet. E stays. Clap or press Stop to release it. With Hocket Arp on Repeat the phrase follows the new pitch. Hum settings include Pitch lock, Transpose and Release clap.
+
+<img src="docs/r31/route.png" width="380" alt="Fixed mic routes to tracks 2 and 5"> <img src="docs/r31/hit.png" width="380" alt="Trained notes and empty slots in the Hit sound map">
+
+**Teach a hit.** Choose Hit and open the sound map. Select an empty slot, make the sound, then play the requested keyboard note. There are eight slots. Open a trained slot to change its assigned key or relearn the sound.
+
+**Before changing projects**, release held notes, close both panels, stop and save. Changing projects disarms the microphone. Activate the desired mode again when you return.
+
+[Mic Triggers reference · pp. 32–40](docs/QUICK_REFERENCE.md#5-mic-triggers) · [Integrated source](sdk2/morphcapture/platform/liminal_triggers/Performance.hpp) · [Standalone development](https://github.com/erhenius/OP-XY-Mic-Trigger)
+
+## Play all four together
+
+1. On a sustained patch on T1, capture a darker A and a brighter B. Include T1 on AUX M2.
+2. On T1’s HUD M4, set Hocket to Arp and Repeat. Leave the destinations Off to hear the source first.
+3. Press Shift + Tempo and choose Hum. Clear all M2 destinations for Follow. Enable Hold on M3. Close the panel, sing a note, then another. The phrase changes root. Hold and turn K4 on HUD M1 to sweep the sound.
+4. Start the sequencer with recording off. Let one full pass play. Hold Tempo, audition Current and print the notes if you like the result. Clap to release Hum. Select Off when finished.
+
+**Save the project** with the transport stopped and both menus closed. Keep its matching `.xy` and `.oxy` files together. Morph recalls the saved A and B in BYPASS. Hearing S on reopening is expected. Enter LIVE to check both endpoints.
 
 ## Build Morph
 
-**SDK 2 is the current development line.** The [R31 source](sdk2/morphcapture) builds Morph as a single AUX controller with three additional performance tools. You can play Morph without using any of them. They share platform services and compile together in this version.
+Use the [R31 setup and build guide](docs/INSTALLATION.md) with the [SDK 2 controller source](sdk2/morphcapture) and its pinned Open-XY base. The public package includes source, test fixtures and an example layout for this controller. You supply your own original OP-XY OS 1.2.1 for a local firmware build. Host checks need no OS or device.
 
-- [Build the R31 reference configuration](docs/INSTALLATION.md) with the pinned SDK changes and your own stock OS. The repository contains source, tests and example assignments. It includes no device image.
-- [Explore standalone Morph on SDK 2](integration/sdk-2/README.md). This earlier port uses its own SDK revision and has different gestures.
-- [Use the original SDK 1.46 release](https://github.com/erhenius/OP-XY-MORPH/tree/40be0bbe67828bfdb0087dd11c42e683dbb0a6e3) with its [matching guide](docs/legacy/Morph-Quick-Reference.pdf). The ZIPs in `release/` belong to the standalone line.
+- [Current SDK 2 source and setup](docs/INSTALLATION.md#prepare-a-clean-sdk) · [Local reference package](docs/INSTALLATION.md#build-a-local-reference-package) · [Test record](docs/VALIDATION.md)
+- [Standalone SDK 2 prototype](integration/sdk-2/README.md) · [Original SDK 1.46 source](https://github.com/erhenius/OP-XY-MORPH/tree/40be0bbe67828bfdb0087dd11c42e683dbb0a6e3) · [Matching 1.46 guide](docs/legacy/Morph-Quick-Reference.pdf)
 
-### Also available in R31
+R31 uses local platform extensions and requires the documented build path. The root `VERSION`, `machine/`, bundle manifest and ZIPs under `release/` apply to earlier standalone releases. See the [catalog notes](CONTRIBUTING.md) before preparing an upstream submission.
 
-[Hocket](docs/QUICK_REFERENCE.md#3-hocket) opens on instrument HUD M4. Hold Tempo for [Print Player](docs/QUICK_REFERENCE.md#4-print-player) or press Shift + Tempo for [Mic Triggers](docs/QUICK_REFERENCE.md#5-mic-triggers). [See the three tools in action](docs/R31.md).
-
-[Catalog development](CONTRIBUTING.md) · [Test results](docs/VALIDATION.md) · [Screen and source credits](docs/PROVENANCE.md) · [License](LICENSE) · [Component notices](LICENSES/)
+[Screen and source credits](docs/PROVENANCE.md) · [License](LICENSE) · [Component notices](LICENSES/)
