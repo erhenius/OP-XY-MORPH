@@ -2,9 +2,9 @@
 
 ## R31 combined controller
 
-The default [source](../sdk2/morphcapture) combines Morph, Hocket, Print Player and Mic Triggers. The [source lock](../sdk2/source-lock.json) records the controller files and the resulting SDK files against [Open-XY 6a70c051](https://github.com/etcetc000/open-xy/commit/6a70c051a769662cd857a4bc16d0c1f31dafca32). The SDK and host fixtures are provided as separate patches. See [component notices](../LICENSES/).
+The RC3 [controller](../sdk2/morphcapture) integrates Morph, Hocket, Print Player and Mic Triggers. The [source lock](../sdk2/source-lock.json) records 117 controller files, the resident layout, the integrated SDK archive and the [reviewable patch](../sdk2/rc3-sdk.patch). It pins [Open-XY 0.9.2](https://github.com/etcetc000/open-xy/tree/43dd217ee52485f4387a30a6237ed437a827fc1d) and [Core Machines](https://github.com/etcetc000/open-xy-core-machines/tree/46feb2202e00853761062b68d81605c33280bd17). The source archive includes the upstream licenses and SDK catalog input. See [component notices](../LICENSES/).
 
-The public layout is a minimal example for one controller. The setup script, host checks, example layout and guides support this source release. It contains no installation image or device archive.
+The [source packer](../tools/pack_rc3_sources.py) fetches only those public commits, applies the patch, verifies both Git trees and exports the selected files in a stable order. To audit the archive from a checkout, run `python3.12 -IB tools/pack_rc3_sources.py ../repacked.zip` and compare the extracted contents with `sdk2/rc3-sources.zip`. ZIP compression bytes may vary with zlib. The original source-only R31 pin remains in [the earlier tag](https://github.com/erhenius/OP-XY-MORPH/tree/r31-sdk2-docs1).
 
 The [screen previews](r31/) use the R31 display code with example controls and notes. [Morph frames](source/r31.cpp) use the controller panel. Hocket, Print Player and Mic Triggers use their own drawing routines. The GIFs illustrate control changes. They do not measure hardware timing.
 

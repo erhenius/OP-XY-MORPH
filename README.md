@@ -6,6 +6,8 @@
   <img width="480" src="docs/r31/sweep.gif" alt="Morph travels between the filled A circle and the outlined B circle">
 </div>
 
+**[Download the RC3 builder](https://github.com/erhenius/OP-XY-MORPH/releases/tag/r31-sdk2-rc3)** · [Build guide](docs/INSTALLATION.md) · [Test record](docs/VALIDATION.md)
+
 **Morph R31 is one SDK 2 machine.** Select **Morph on AUX 4** once. It includes **Hocket, Print Player and Mic Triggers**. Each has its own controls. You can play Morph on its own and leave the other three idle.
 
 Build the [integrated controller](sdk2/morphcapture) from this repository. Leave the three standalone packages out of an R31 build. The four entries in the [platform extension list](sdk2/morphcapture/machine.json) provide internal services. The controller uses one AUX assignment and leaves the instrument player slots available.
@@ -116,7 +118,7 @@ Keep a phrase after it happens. Print Player captures the resulting notes across
 
 **After printing**, the copies bypass the generator and retain its settings. Printed notes skip repeat processing by Hocket. Live keys still work through Hocket. A print stores notes and timing. Use AUX M1 with Record + K4 to record a Morph sweep separately.
 
-Check that each selected track has a free pattern slot. If a long or dense pass exceeds the format, shorten the capture window and play a fresh pass.
+Check that each selected track has a free pattern slot. RC3 rejects a print if a selected track has parked BAR notes. Deselect that track before printing. If a long or dense pass exceeds the format, shorten the capture window and play a fresh pass.
 
 [Print Player reference · pp. 24–31](docs/QUICK_REFERENCE.md#4-print-player) · [Integrated source](sdk2/morphcapture/platform/liminal_notes/pp_writer.hpp) · [Standalone development](https://github.com/erhenius/OP-XY-Print-Player)
 
@@ -156,9 +158,17 @@ Play an instrument with your voice or teach a sound to trigger a key. The intern
 
 ## Build Morph
 
-Use the [R31 setup and build guide](docs/INSTALLATION.md) with the [SDK 2 controller source](sdk2/morphcapture) and its pinned Open-XY base. The public package includes source, test fixtures and an example layout for this controller. You supply your own original OP-XY OS 1.2.1 for a local firmware build. Host checks need no OS or device.
+RC3 builds on Open-XY **0.9.2** with local platform extensions, full memory and loader interface **1.8**. Morph lives in the base with fm2op, macroosc, ringmod and timestretch. Other compatible machines load separately. The base provides BAR1 for [optional Bar Controls](https://github.com/erhenius/OP-XY-Bar-Controls/releases/tag/v0.2.0).
 
-- [Current SDK 2 source and setup](docs/INSTALLATION.md#prepare-a-clean-sdk) · [Local reference package](docs/INSTALLATION.md#build-a-local-reference-package) · [Test record](docs/VALIDATION.md)
+Extract **Morph-R31-RC3.zip**, open a terminal in the extracted folder and run the offline check with Python 3.12.
+
+```sh
+python3.12 -IB sdk2/build.py --check
+```
+
+[Build locally with your own OP-XY OS 1.2.1](docs/INSTALLATION.md#build-a-local-reference-package). The builder verifies the output and stops before transfer. No previous RC2 installation or separate SDK checkout is required to build. Back up your OS, content, loader state and project companions before changing a device.
+
+- [RC3 release notes](docs/RC3.md) · [Original R31 source release](https://github.com/erhenius/OP-XY-MORPH/tree/r31-sdk2-docs1)
 - [Standalone SDK 2 prototype](integration/sdk-2/README.md) · [Original SDK 1.46 source](https://github.com/erhenius/OP-XY-MORPH/tree/40be0bbe67828bfdb0087dd11c42e683dbb0a6e3) · [Matching 1.46 guide](docs/legacy/Morph-Quick-Reference.pdf)
 
 R31 uses local platform extensions and requires the documented build path. The root `VERSION`, `machine/`, bundle manifest and ZIPs under `release/` apply to earlier standalone releases. See the [catalog notes](CONTRIBUTING.md) before preparing an upstream submission.

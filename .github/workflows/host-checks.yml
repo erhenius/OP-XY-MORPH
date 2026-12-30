@@ -30,3 +30,29 @@ jobs:
       - run: python3.12 -IB sdk2/build.py --test
         env:
           ASAN_OPTIONS: detect_leaks=0
+  rc3:
+    needs: [sdk-146, r31]
+    if: >-
+      github.event_name == 'push' &&
+      github.repository == 'erhenius/OP-XY-MORPH' &&
+      github.ref == 'refs/heads/main' &&
+      contains(github.event.head_commit.message, '[release rc3]')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - run: bash tools/rc3_release.sh "$RUNNER_TEMP/rc3"
+      - name: Publish the source prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/rc3"
+          gh release create r31-sdk2-rc3 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --prerelease --title "Morph R31 · SDK 2 Loader Edition RC3" --notes-file RC3.md \
+            Morph-R31-RC3.zip Morph-Quick-Reference.pdf SHA256SUMS

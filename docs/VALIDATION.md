@@ -1,8 +1,16 @@
 # Validation and accepted state
 
-## R31 combined controller on SDK 2
+## Morph R31 · RC3 on Open-XY 0.9.2
 
-The [public host checks](INSTALLATION.md) passed against the pinned SDK with address and undefined-behavior sanitizers. Preparation matched the R31 source hashes for all 117 controller files and 40 SDK changes.
+**Result** · The public Linux x86-64 recipe produced the same OS as the hardware-tested RC3 upgrade, byte for byte. The tested [builder commit](https://github.com/erhenius/OP-XY-MORPH/commit/4278319b049c2dfd67b08a3ad9ffa1823735834c) contains the same `sdk2/` tree as this release. The OS is 3,457,348 bytes. Its SHA-256 is `5bd39c34f134d9c12d3b1582cae594c0260bd0abc9760e22a2975dc94c3af8f6`.
+
+| Evidence | Scope |
+| --- | --- |
+| OP-XY hardware | The maintainer reported a full pass after upgrading an existing RC2 installation to RC3. Only the OS changed in that test. |
+| Original collection comparison | Two RC3 builds matched. All 124 other files matched RC2, including 113 community modules and the Bar Controls 0.2.0-rc.2 module. These files are outside this source release. |
+| Public local builder | A Linux runner used the public source with an authenticated OS and pinned Blackfin tools. The SDK rebuilt the image. The launcher verified the native identities, services, 38 controller helpers, all 288 loader export positions, eight content files and the OS. An independent SHA-256 and length check matched the original image. |
+| Source integrity | Recreating the SDK archive from the public commits produced the same archive locally. The source checks cover the 117 controller files, four local providers and five fixed resident assignments. |
+| Host coverage | The [recipe tests](../sdk2/tests/build_recipe.py) exercise the CLI, output protection, wrong stock rejection, archive integrity and output mismatch. The controller checks run with address and undefined-behavior sanitizers. |
 
 | Area | Checked on the host |
 | --- | --- |
@@ -12,13 +20,11 @@ The [public host checks](INSTALLATION.md) passed against the pinned SDK with add
 | Print Player | Direct and player notes through Hocket into capture, printed pattern protection across reload and live input. |
 | Mic Triggers | Hum, Hold, Hit map, disarm, Follow and all 256 routing masks. |
 
-The maintainer confirmed the Morph project reload fix on an OP-XY running R31. The earlier combined builds also received playing tests for Hocket, Print Player, Mic Triggers and sweep smoothness. Those reports cover the development builds. The public source export has passed host checks only. These tests do not measure display rate, target CPU load or microphone response.
+**Limits** · This verifies the image and documents the existing hardware test. A fresh installation, different modules or assignments, and end-to-end builds on Apple silicon and Windows remain unverified. The Linux proof used a verified cached compiler. The cold Docker compiler path is separate. Profiling was off. No upstream catalog CPU measurement or timing certification is implied.
 
-The 1.46 bundle still includes its original guide. Its package checks and separate host performance suite passed with the R31 guide in place.
+Print Player excludes tracks with parked BAR notes. The public builder never stages files, changes projects, transfers to USB or writes a boot partition. See [the build guide](INSTALLATION.md) for output and rollback precautions.
 
-### Local build command
-
-The [public recipe](../sdk2/build.py) has offline checks for the exact prepared SDK tree, controller hashes, platform dependencies, example layout and stock catalog. [Build tests](../sdk2/tests/build_recipe.py) verify the command options against the pinned SDK and use synthetic inputs for archive checks, output protection, wrong stock rejection and rebuilt-image comparison. They never download tools or use firmware. The public launcher still needs an end-to-end Apple silicon build. It has no transfer operation.
+The legacy SDK 1.46 package and its performance checks are separate. The [earlier R31 source release](https://github.com/erhenius/OP-XY-MORPH/tree/r31-sdk2-docs1) remains available.
 
 ## Earlier standalone SDK 2 controller
 

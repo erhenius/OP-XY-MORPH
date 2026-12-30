@@ -7,7 +7,11 @@ The first step is deciding where the change belongs. Keep the user's workflow an
 | Morph scene handling, gestures, display or memory | Develop here. State whether the change applies to the [standalone controller](integration/sdk-2/README.md) or to the [R31 integration](sdk2/morphcapture). |
 | Independent player or extension | Use the [Hocket](https://github.com/erhenius/OP-XY-HOCKET), [Print Player](https://github.com/erhenius/OP-XY-Print-Player) or [Mic Trigger](https://github.com/erhenius/OP-XY-Mic-Trigger) repository. Test the tool independently. |
 | Reusable platform capability | Start a focused SDK change from upstream `staging` and target `staging`. Include a minimal use case and tests for the service. |
-| Catalog listing | Open a separate catalog-only PR against upstream `main`. Use the entry format present on the target branch. |
+| Catalog listing | Open a separate catalog-only PR against `main` for released features or `staging` for unreleased SDK support. Follow the [submission rules](https://github.com/etcetc000/open-xy/blob/staging/docs/catalog.md#submit-a-machine). |
+
+## Catalog path for RC3
+
+Reserve `morphcapture` as one AUX controller. The standalone player and extension reservations remain independent. [#637](https://github.com/etcetc000/open-xy/pull/637) covers the built-in controller display on M1–M3. [#928](https://github.com/etcetc000/open-xy/issues/928) tracks the full performance workflow and its outstanding SDK services. Use a separate machine entry once the unmodified SDK supports that workflow and the required measurements are available.
 
 ## What R31 establishes
 
