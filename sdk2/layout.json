@@ -1,7 +1,12 @@
 {
   "format": "opxy-layout/1",
   "profile": "opxy-1.2.1",
+  "memory": "full",
   "machines": {
-    "morphcapture": {"engine": 68, "page": 228}
+    "morphcapture": {"engine": 68, "page": 228},
+    "fm2op": {"engine": 34, "page": 82},
+    "macroosc": {"engine": 26, "page": 83},
+    "ringmod": {"effect": 1, "page": 21},
+    "timestretch": {"engine": 35, "page": 7}
   }
 }

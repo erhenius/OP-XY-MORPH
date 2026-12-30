@@ -53,13 +53,13 @@
     {
       "file": "transport.diff",
       "baseline": {
-        "sdk/platform/opxy-1.2.1/telemetry/TelemetryNative.cpp": "df58a85dadb739fac43deecf97cc0afc69d1182b6dd3aa0954906301ea6e78d5"
+        "sdk/platform/opxy-1.2.1/telemetry/TelemetryNative.cpp": "5aebe6e4c7bc6e24c8eb008f488a7a15225ef831b191c239438809d66a9312a6"
       }
     },
     {
       "file": "controller.diff",
       "baseline": {
-        "sdk/platform/opxy-1.2.1/track/TrackControl.cpp": "91433645624611e5239991fababebb7fed88b91d2669c6a3da8055dbef2e26d4"
+        "sdk/platform/opxy-1.2.1/track/TrackControl.cpp": "bbe98881b624a702a147d7658bb70cf6d54fd9d955e8c57f12d37e1d4c54edff"
       }
     },
     {

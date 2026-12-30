@@ -17,7 +17,7 @@
     {
       "file": "clock.diff",
       "baseline": {
-        "sdk/platform/opxy-1.2.1/extension/ExtensionStock.cpp": "01b7201a60465bb3e043e236c7788f4c2a04694827848afcc61012e449a2d677"
+        "sdk/platform/opxy-1.2.1/extension/ExtensionStock.cpp": "a4227426d085a9d88d0c004b7fdab0f6d01af0332a9a3a5b61bb1954b35f7849"
       }
     }
   ],

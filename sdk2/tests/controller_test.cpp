@@ -23,6 +23,11 @@ extern "C" void sdk_control_kept_load(const char*) __asm__("sdk_control_kept_loa
 const opxy::platform::CompanionMachine catalog[] = {{"morphcapture", nullptr, nullptr, false}, {}};
 const opxy::platform::CompanionMachine* sdk_companion_machines = catalog;
 opxy::u32 sdk_companion_reserved = 0;
+extern "C" {
+const char* sdk_project_saving = nullptr;
+void (*sdk_control_stopping)(const opxy::platform::ControlMachine&) = nullptr;
+void (*sdk_control_starting)(const opxy::platform::ControlMachine&) = nullptr;
+}
 
 namespace {
 namespace morph = morphcapture;
@@ -151,7 +156,7 @@ void click_aux(u32 k, bool modified = false, bool twice = false)
 void aux_page_to(u32 page)
 {
     VERIFY(sdk_performance_key(11, 5 + page) == 1);
-    page_key = page;
+    sdk_synth_queue_page_key(11, page);
     advance();
     page_key = 0;
     advance();
@@ -654,27 +659,32 @@ void sampler_controls(u32 engine)
     advance(2);
     const i32 right[] = {512, 1, 0}, left[] = {-512, -1, 0}, idle[] = {0, 0, 0};
     u32 passed = 0;
-    auto stock_page = [&]() -> u32 { ++passed; return 73; };
-    VERIFY(instrumentSampleTurn(3, right, stock_page) == 73);
+    // Same physical offer as the loader's sdk_sample_page_turn. Unclaimed turns continue to the SDK.
+    auto sample = [&](u32 encoder, const i32* values) -> u32 {
+        if (sdk_instrument_input.sampleTurn(selected_track(), encoder, values)) return 1;
+        ++passed;
+        return 73;
+    };
+    VERIFY(sample(3, right) == 73);
     tap_track(0);
     hold_hud(3);
     VERIFY(draw_hud());
-    VERIFY(instrumentSampleTurn(3, nullptr, stock_page) == 73);
-    VERIFY(instrumentSampleTurn(3, idle, stock_page) == 73);
-    VERIFY(instrumentSampleTurn(99, right, stock_page) == 73);
+    VERIFY(sample(3, nullptr) == 73);
+    VERIFY(sample(3, idle) == 73);
+    VERIFY(sample(99, right) == 73);
     VERIFY(passed == 4 && !s.mode);
     // A sub-detent movement consumes the click but cannot change the sweep.
     const i32 fractional[] = {50, 0, 0};
     VERIFY(edge(13, true));
-    VERIFY(sdk_instrument_sample_turn(0, 3, fractional) == 1);
+    VERIFY(sample(3, fractional) == 1);
     advance(2);
     VERIFY(edge(13, false));
     advance(2);
     VERIFY(!s.mode && !s.travel);
-    // Exercise the real private sample entry, separately from the mapped synth entry.
+    // Exercise the SDK sample dispatch, separately from the mapped synth entry.
     VERIFY(edge(13, true));
     advance(2);
-    VERIFY(sdk_instrument_sample_turn(0, 3, right) == 1);
+    VERIFY(sample(3, right) == 1);
     advance(2);
     VERIFY(edge(13, false));
     advance(2);
@@ -683,23 +693,23 @@ void sampler_controls(u32 engine)
     const auto middle = bases[0][0];
     shift = 1;
     VERIFY(draw_hud());
-    VERIFY(sdk_instrument_sample_turn(0, 3, right) == 1);
+    VERIFY(sample(3, right) == 1);
     advance(2);
     until_idle();
     VERIFY(s.mode && s.travel == 4 && bases[0][0] > middle);
-    VERIFY(sdk_instrument_sample_turn(0, 3, left) == 1);
+    VERIFY(sample(3, left) == 1);
     shift = 0;
     advance(2);
     until_idle();
     VERIFY(s.mode && s.travel == 2 && bases[0][0] == middle);
     const i32 a = project.scene[0][0][0], alt = project.scene[0][0][4];
-    VERIFY(sdk_instrument_sample_turn(0, 0, right) == 1);
+    VERIFY(sample(0, right) == 1);
     advance(2);
     until_idle();
     VERIFY(project.scene[0][0][0] == a + 0x2000000 && project.scene[0][0][4] == alt);
     tap_track(0);
     hold_hud(2);
-    VERIFY(!draw_hud() && instrumentSampleTurn(3, right, stock_page) == 73 && passed == 5);
+    VERIFY(!draw_hud() && sample(3, right) == 73 && passed == 5);
     std::printf("PASS sampler %u M1, held K4, Shift K4, reversal, endpoint edit and stock handback\n", engine);
 }
 
@@ -1401,7 +1411,9 @@ void write_companion()
 {
     files::files["demo.xy"] = "123456789";
     auto* stream = files::openFile("demo.oxy", "wb");
+    sdk_project_saving = "demo.xy";
     VERIFY(stream && sdk_control_kept_write(stream) == 1 && !files::closeFile(stream));
+    sdk_project_saving = nullptr;
     auto& json = files::files["demo.oxy"];
     VERIFY(json.find("\"morphcapture\"") != std::string::npos);
     json =
@@ -1472,6 +1484,31 @@ void late_restore()
     };
     sdk_control_kept_load("new.xy"); advance(3); fresh();
     delay();
+    // A second controller may leave and return while Morph's project owner
+    // waits for readiness. This invokes the real SDK's two loader callbacks.
+    // Its data is big enough to overwrite Morph in the SDK scratch buffer.
+    const auto rowBefore=files::rows[3];
+    auto& other=files::rows[3];
+    other.name="loadprobe";
+    other.saved_bytes=opxy::control::saved_capacity;
+    other.reset=nullptr;
+    other.save=[](opxy::u8* dst) -> opxy::u32 {
+        for (u32 i=0;i<opxy::control::saved_capacity;++i) dst[i]=static_cast<opxy::u8>(i*31);
+        return opxy::control::saved_capacity;
+    };
+    static bool received;
+    other.load=[](const opxy::u8* src,opxy::u32 n) {
+        VERIFY(n==opxy::control::saved_capacity);
+        for (u32 i=0;i<n;++i) VERIFY(src[i]==static_cast<opxy::u8>(i*31));
+        received=true;
+    };
+    VERIFY(sdk_control_stopping && sdk_control_starting);
+    const int blocks=host_heap::blocks;
+    sdk_control_stopping(other);
+    VERIFY(host_heap::blocks==blocks+1);
+    sdk_control_starting(other);
+    VERIFY(received && host_heap::blocks==blocks);
+    other=rowBefore;
     opxy::detail::controllerDestination=opxy::platform::word(0x840a0524);
     ++generation;
     const auto opensBefore=files::opens;
@@ -1480,6 +1517,40 @@ void late_restore()
     VERIFY(files::opens==opensBefore && sets==setsBefore);
     VERIFY(!std::memcmp(original.scene,project.scene,sizeof project.scene));
     VERIFY(!std::memcmp(original.base,project.base,sizeof project.base));
+    std::puts("PASS 8192-byte controller unload and reload while Morph A/B recall is pending");
+    // A controller waiting for AUX must see the same SDK copy key as a ready one.
+    static decltype(row.load) previousLoad;
+    static u32 copied;
+    previousLoad = row.load;
+    row.load = [](const opxy::u8* data, u32 length) {
+        copied = sdk_control_project_copied();
+        previousLoad(data, length);
+    };
+    auto& json = files::files.at("demo.oxy");
+    // The SDK streams long LFO copies. They must not crowd A/B out of its 64 KiB reader.
+    const auto section = json.find("\"open-xy.control\"");
+    VERIFY(section != std::string::npos);
+    json.insert(section, std::string("\"open-xy.lfo-copies\":{\"copies\":\"") +
+                std::string(72 * 1024, 'A') + "\",\"version\":5},");
+    VERIFY(json.size() > 64 * 1024);
+    sdk_control_kept_load("demo.xy"); advance(4);
+    VERIFY(!std::memcmp(original.scene,project.scene,sizeof project.scene));
+    const auto at = json.find("\"machines\"");
+    VERIFY(at != std::string::npos);
+    json.insert(at, "\"copies\":{\"morphcapture\":\"1234abcd\"},");
+    sdk_control_kept_load("demo.xy"); advance(3);
+    VERIFY(copied == 0x1234abcdu && !sdk_control_project_copied());
+    copied = 0;
+    delay();
+    VERIFY(!copied && !sdk_control_project_copied());
+    advance(5);
+    VERIFY(copied == 0x1234abcdu && !sdk_control_project_copied());
+    copied = 0;
+    delay(); generation+=2; advance(5);
+    VERIFY(!copied && !sdk_control_project_copied() && liminal_read_status()==10);
+    json = saved;
+    row.load = previousLoad;
+    std::puts("PASS SDK project copy key on ready and delayed recall, stale generation discarded");
     // A different generation or another read must revoke a pending record.
     delay(); generation+=2; advance(5);
     VERIFY(liminal_read_status()==10); fresh();

@@ -56,7 +56,7 @@ void drawPrint(field::Grey& g) {
             };
 #include "PrintChart.inc"
         } else g.text(22,134,"First pass incomplete",15,G::GreyText);
-        g.foot(0,"Scope"); g.foot(1,shift_held()?"Undo":"Settings");
+        g.foot(0,"Scope"); g.foot(1,::opxy::platform::r31::shiftHeld()?"Undo":"Settings");
         g.foot(2,preview.playing?"Stop":"Audition"); g.foot(3,"Print");
     }
     if (status) {

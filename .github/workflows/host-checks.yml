@@ -18,16 +18,15 @@ jobs:
       - run: python3 tools/check_performance.py open-xy-sdk
   r31:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
-          repository: etcetc000/open-xy
-          ref: 6a70c051a769662cd857a4bc16d0c1f31dafca32
-          path: upstream
-      - run: python3.12 -IB sdk2/prepare.py upstream "$RUNNER_TEMP/r31-sdk"
-      - run: python3.12 -IB sdk2/build.py "$RUNNER_TEMP/r31-sdk" --check
-      - run: python3.12 -IB sdk2/tests/build_recipe.py "$RUNNER_TEMP/r31-sdk"
-      - run: python3.12 -IB sdk2/check.py "$RUNNER_TEMP/r31-sdk" --sanitize
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - run: python3.12 -IB sdk2/tests/build_recipe.py
+      - run: python3.12 -IB sdk2/build.py --test
         env:
           ASAN_OPTIONS: detect_leaks=0

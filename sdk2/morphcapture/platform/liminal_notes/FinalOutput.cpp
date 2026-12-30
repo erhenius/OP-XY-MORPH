@@ -9,8 +9,6 @@ namespace liminal {
 namespace {
 using namespace opxy::platform;
 using Queue = u32(void*,u32,const u8*,u32,u32,u32,u32);
-constexpr u32 endpoint = 0x841460b4; // Print Player Audio::send, GUI to audio
-constexpr u32 project = 0x840a0524, changing = 0x840a0528, generation = 0x840a0538;
 }
 
 bool FinalOutput::attach(void* p, PanelDelivery* panel)
@@ -25,8 +23,8 @@ bool FinalOutput::sample(void* p, u32& epoch, u8& muted)
 {
     auto& self = *static_cast<FinalOutput*>(p);
     const u32 id = self.project_;
-    if (!id || word(changing) || word(project)!=id) return false;
-    epoch = word(generation);
+    if (!id || word(::opxy::platform::r31::loading) || word(::opxy::platform::r31::projectPtr)!=id) return false;
+    epoch = word(::opxy::platform::r31::generation);
     // Same 33-byte scene records as Print Player and SDK TrackControl::muted.
     // The writer's edit eligibility is intentionally independent of playback.
     const u32 scene = byte(id+6);
@@ -35,13 +33,13 @@ bool FinalOutput::sample(void* p, u32& epoch, u8& muted)
     muted = 0;
     for (u32 t=0;t<pp::Tracks;++t)
         if (byte(mask+t)&2) muted |= u8(1u<<t);
-    return !word(changing) && word(project)==id && word(generation)==epoch && byte(id+6)==scene;
+    return !word(::opxy::platform::r31::loading) && word(::opxy::platform::r31::projectPtr)==id && word(::opxy::platform::r31::generation)==epoch && byte(id+6)==scene;
 }
 
 bool FinalOutput::connect(u32 phase)
 {
-    if (listener_ || sending_ || word(changing)) return false;
-    project_ = word(project);
+    if (listener_ || sending_ || word(::opxy::platform::r31::loading)) return false;
+    project_ = word(::opxy::platform::r31::projectPtr);
     if (!panel_.connect({this,attach,sample,attack,release},phase)) return false;
     spray::port={this,sdk_voice_ticks,fade};
     return true;
@@ -89,8 +87,8 @@ bool FinalOutput::attack(void* p, const u8* b)
         bytes[2]=u8(tag.original);
         const auto size=hprobe::encode(bytes,{tag.id,u8(tag.source),b[0],u8(tag.tail),tag.stamp},
                                       tag.tail ? sdk_voice_ticks() : 0);
-        self.send({at<void>(endpoint),0x98,bytes,size,0,255,255});
-    } else self.send({at<void>(endpoint),0x98,b,8,0,255,255});
+        self.send({at<void>(::opxy::platform::r31::audioQueue),0x98,bytes,size,0,255,255});
+    } else self.send({at<void>(::opxy::platform::r31::audioQueue),0x98,b,8,0,255,255});
     return true;
 }
 
@@ -106,7 +104,7 @@ void FinalOutput::fade(void* p,const spray::Mark& tag)
     msg[9]=u8(tag.track); msg[10]=u8(tag.tail);
     const u32 age=hprobe::wire_age(sdk_voice_ticks(),tag.stamp);
     msg[11]=u8(age); msg[12]=u8(age>>8);
-    self.send({at<void>(endpoint),0xb5,msg,sizeof msg,0,255,255});
+    self.send({at<void>(::opxy::platform::r31::audioQueue),0xb5,msg,sizeof msg,0,255,255});
 }
 
 void FinalOutput::release(void* p, const u8* b)
@@ -116,13 +114,13 @@ void FinalOutput::release(void* p, const u8* b)
     const u32 bit = 1u<<(b[1]%32);
     if (!(bits&bit)) return;
     bits &= ~bit;
-    self.send({at<void>(endpoint),0x99,b,3,0,255,255});
+    self.send({at<void>(::opxy::platform::r31::audioQueue),0x99,b,3,0,255,255});
 }
 
 u32 FinalOutput::original(u32 expected, const Packet& p)
 {
     using namespace opxy::platform;
-    if (sending_ || !ready() || expected!=p.kind || p.queue!=at<void>(endpoint) ||
+    if (sending_ || !ready() || expected!=p.kind || p.queue!=at<void>(::opxy::platform::r31::audioQueue) ||
         !p.data || p.size!=(expected==0x98 ? 8u : expected==0x99 ? 3u : 1u) ||
         p.data[0]>=pp::Tracks) return send(p);
     // Release and clear retire existing pitch ownership regardless of the
@@ -131,11 +129,11 @@ u32 FinalOutput::original(u32 expected, const Packet& p)
     if (p.data[1]>=pp::Pitches || p.data[2]>=128) return send(p);
     // Never call a player's getter during project replacement. Refresh the
     // generation before consulting the active track's player state.
-    if (word(changing) || word(project)!=project_) {
+    if (word(::opxy::platform::r31::loading) || word(::opxy::platform::r31::projectPtr)!=project_) {
         (void)listener_->refresh();
         return send(p);
     }
-    if (stock<u32(u32)>(kPlayerOn)(p.data[0])) {
+    if (stock<u32(u32)>(::opxy::platform::r31::playerOn)(p.data[0])) {
         // Only a matching synchronous press proves origin here. An unrelated
         // or delayed tone cannot borrow a previous keyboard event.
         return player(p,directOrigin(p.data[0],p.data[1]));
@@ -155,7 +153,7 @@ u32 FinalOutput::deliver(const Packet& p, Source stage, NoteSource origin)
     // Only the admitted final instrument path enters here. Generated and
     // audition traffic goes straight to the sender. A real attack may have
     // to retire a routed pitch before the original reaches the instrument.
-    if (!sending_ && listener_ && p.queue==at<void>(endpoint)) {
+    if (!sending_ && listener_ && p.queue==at<void>(::opxy::platform::r31::audioQueue)) {
         bool owned=false;
         if (listener_->accepted(p.kind,p.data,p.size,stage,origin,&owned) && owned) return 0;
     }

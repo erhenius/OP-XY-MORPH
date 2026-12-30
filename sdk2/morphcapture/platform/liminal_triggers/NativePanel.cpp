@@ -5,6 +5,9 @@
 namespace morphcapture { opxy::u32 restoreSummary(); }
 extern "C" {
 opxy::u32 liminal_read_status();
+#ifdef OPXY_LIMINAL_BARS
+bool sdk_bar_has_parked(const void*,unsigned) __asm__("sdk_bar_has_parked");
+#endif
 opxy::u32 liminal_mic_begin(opxy::u32,opxy::u32);
 void liminal_live_end(opxy::u32);
 void liminal_tempo_replay(const opxy::u32*);
@@ -25,10 +28,9 @@ namespace {
 using namespace liminal::performance;
 using namespace opxy::platform;
 Front front{};
-constexpr u32 projectAddress=0x840a0524, loadingAddress=0x840a0528, generationAddress=0x840a0538;
 bool current() {
-    return front.live && !word(loadingAddress) && word(projectAddress)==front.project &&
-           word(generationAddress)==front.revision;
+    return front.live && !word(::opxy::platform::r31::loading) && word(::opxy::platform::r31::projectPtr)==front.project &&
+           word(::opxy::platform::r31::generation)==front.revision;
 }
 // Do not accept edits until the menu renderer completes a frame.
 // This state is private to the GUI and only polls the clock for open menus.
@@ -83,7 +85,7 @@ struct HumGates {
         }
         // Same gate pair as Hocket's terminal. No timed note, polling or retrigger.
         alignas(4) const opxy::u8 bytes[]={opxy::u8(t),opxy::u8(key),opxy::u8(velocity),0,0,0,0,0};
-        const liminal::Packet packet{at<void>(0x841460b4),velocity?0x98u:0x99u,
+        const liminal::Packet packet{at<void>(::opxy::platform::r31::audioQueue),velocity?0x98u:0x99u,
                                       bytes,velocity?8u:3u,0,255,255};
         const u32 previous=velocity ? liminal_mic_begin(t,key) : 0;
         if (output && output->ready()) output->direct(packet);
@@ -102,7 +104,7 @@ bool available(void*,unsigned track,unsigned key) {
 }
 void note(void*,unsigned track,unsigned key,unsigned velocity) {
     if (!current() || track>=8 || key>=128 || velocity>127) return;
-    const bool player=velocity ? heldHum() && stock<u32(u32)>(kPlayerOn)(track)
+    const bool player=velocity ? heldHum() && stock<u32(u32)>(::opxy::platform::r31::playerOn)(track)
                                : hum.viaPlayer(track,key);
     if (velocity ? heldHum() && !player : hum.held(track,key)) {
         hum.edge(track,key,velocity);
@@ -127,7 +129,7 @@ bool moveHum(unsigned t,unsigned old,unsigned key,unsigned velocity) {
         !liminal::tempoOutput()->ready()) return false;
     const auto mode=feed.target && !feed.paused && feed.target->enabled
         ? feed.target->routes.row[t].enabled : unsigned(morphcapture::note::Off);
-    const bool nextPlayer=stock<u32(u32)>(kPlayerOn)(t)!=0;
+    const bool nextPlayer=stock<u32(u32)>(::opxy::platform::r31::playerOn)(t)!=0;
     // Only an explicit Hocket Note receiver stacks a chord. Plain tracks
     // and stock players own a single latched key, even between syllables.
     if (player || nextPlayer || mode==morphcapture::note::Off) {
@@ -146,8 +148,13 @@ bool moveHum(unsigned t,unsigned old,unsigned key,unsigned velocity) {
     return true;
 }
 bool busy(const void* project,u32 track) {
-    // This profile has a single editor. Reject an unknown project or another build.
-    return track>=8 || !current() || project!=at<const void>(front.project);
+    if (track>=8 || !current() || project!=at<const void>(front.project)) return true;
+#ifdef OPXY_LIMINAL_BARS
+    // Do not turn a single-pattern BAR bank into an unsupported two-pattern track.
+    return sdk_bar_has_parked(project, track);
+#else
+    return false;
+#endif
 }
 void unusedTurn(u32,const int*) {} // A declined offer returns to the SDK's own turn path.
 void box(void*,int x,int y,int w,int h,unsigned shade) {
@@ -167,8 +174,8 @@ void span(void*,int x,int y,const opxy::u8* pixels,int count) {
 
 extern "C" void liminal_front_tick() {
     const auto* owner=liminal::tempoOutput();
-    const u32 id=word(projectAddress);
-    if (!id || word(loadingAddress) || !owner || !owner->ready()) {
+    const u32 id=word(::opxy::platform::r31::projectPtr);
+    if (!id || word(::opxy::platform::r31::loading) || !owner || !owner->ready()) {
         if (front.live) {
             focus={};
             front.reset();
@@ -178,23 +185,23 @@ extern "C" void liminal_front_tick() {
         }
         return;
     }
-    const bool idle=!byte(kPlaying) && !byte(kPlaying+1) && !byte(kPlaying+2) && !byte(kPlaying+3);
+    const bool idle=!byte(::opxy::platform::r31::playing) && !byte(::opxy::platform::r31::playing+1) && !byte(::opxy::platform::r31::playing+2) && !byte(::opxy::platform::r31::playing+3);
     if (!front.panel && (!idle || !front.begin({nullptr,note,available,moveHum},
             {liminal_tempo_replay,unusedTurn,busy},liminal_settings))) return;
-    const unsigned track=byte(kSelectedTrack);
-    if (id!=front.project || word(generationAddress)!=front.revision) {
+    const unsigned track=byte(::opxy::platform::r31::selectedTrack);
+    if (id!=front.project || word(::opxy::platform::r31::generation)!=front.revision) {
         focus={};
         hum={};
     }
-    front.update(id,word(generationAddress),track,word(kScreen)==0 && track<8,true,
+    front.update(id,word(::opxy::platform::r31::generation),track,word(::opxy::platform::r31::currentScreen)==0 && track<8,true,
                  idle && !liminal_print_visible(),liminal_settings,liminal_first_note);
     focus.refresh();
     liminal_mic_panel_update();
 }
 extern "C" bool liminal_front_key(const u32* e,bool eligible,bool system) {
     if (!front.panel || !e) return false;
-    const bool selected=word(kScreen)==0 && byte(kSelectedTrack)<8;
-    const bool allowed=eligible && current() && (selected || (system && !shift_held()));
+    const bool selected=word(::opxy::platform::r31::currentScreen)==0 && byte(::opxy::platform::r31::selectedTrack)<8;
+    const bool allowed=eligible && current() && (selected || (system && !::opxy::platform::r31::shiftHeld()));
     // Suppress a stale paired release, but do not grant any new action on load.
     if (front.live && !current()) {
         focus={};
@@ -238,7 +245,7 @@ extern "C" void liminal_front_presented(bool ok) {
 extern "C" bool liminal_front_draw(opxy::draw::Text (&texts)[48]) {
     if (!liminal_front_visible()) return false;
     field::Grey canvas{texts,nullptr,box,span};
-    if (front.panel->visible() && front.panel->routing() && shift_held()) {
+    if (front.panel->visible() && front.panel->routing() && ::opxy::platform::r31::shiftHeld()) {
         // Read-only, on demand. No filenames or user parameters on screen.
         const u32 info=morphcapture::restoreSummary(), stage=info>>18;
         constexpr const char* read[]={"No read","Project path","No companion","File size",

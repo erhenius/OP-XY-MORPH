@@ -7,11 +7,11 @@ namespace liminal {
 static void sampleTransport(Snapshot& state)
 {
     using namespace opxy::platform;
-    state.position = word(kTicks96);
-    state.playing = byte(kPlaying) || byte(kPlaying+1);
-    if (!state.playing) stock<void(__UINT64_TYPE__*)>(0x8d5be3a0)(&state.micros);
+    state.position = word(::opxy::platform::r31::ticks96);
+    state.playing = byte(::opxy::platform::r31::playing) || byte(::opxy::platform::r31::playing+1);
+    if (!state.playing) stock<void(__UINT64_TYPE__*)>(::opxy::platform::r31::micros)(&state.micros);
     state.bpm10 = audio_bpm_x10();
-    if (!state.bpm10) state.bpm10 = project_bpm_x10();
+    if (!state.bpm10) state.bpm10 = ::opxy::platform::r31::projectTempo();
 }
 
 bool PanelDelivery::listen(void* context, NativeNotes* session)

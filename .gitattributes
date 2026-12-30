@@ -3,3 +3,5 @@
 *.pdf binary
 *.png binary
 *.zip binary
+sdk2/*.patch -text whitespace=-blank-at-eol,-blank-at-eof,-space-before-tab
+sdk2/**/*.diff -text whitespace=-blank-at-eol,-blank-at-eof,-space-before-tab

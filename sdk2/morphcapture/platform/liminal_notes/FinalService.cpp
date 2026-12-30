@@ -32,8 +32,8 @@ u32 dispatchFinal(u32 expected, const liminal::Packet& p)
 bool canStart()
 {
     using namespace opxy::platform;
-    if (playing() || preview.playing || !word(0x840a0524) || word(0x840a0528)) return false;
-    constexpr u32 noteMap = 0x86bda258; // SDK NoteActivity.cpp, 8 x 128 pitch flags
+    if (playing() || preview.playing || !word(::opxy::platform::r31::projectPtr) || word(::opxy::platform::r31::loading)) return false;
+    const u32 noteMap = ::opxy::platform::r31::noteActivity; // SDK NoteActivity.cpp, 8 x 128 pitch flags
     for (u32 i=0; i<pp::Tracks*pp::Pitches; i+=4)
         if (word(noteMap+i)) return false;
     return true;
@@ -66,10 +66,10 @@ bool tempoKey(const u32* e,bool eligible)
             if (!e[1]) shiftTempo=ShiftTempo::Idle;
             return claimed;
         }
-        if (e[1] && !tempo && !opened && opxy::platform::shift_held()) {
+        if (e[1] && !tempo && !opened && ::opxy::platform::r31::shiftHeld()) {
             shiftTempo=ShiftTempo::Stock;
             if (eligible && ownerReady() && frontend.micTriggers) {
-                const u32 track=opxy::platform::byte(opxy::platform::kSelectedTrack);
+                const u32 track=opxy::platform::byte(::opxy::platform::r31::selectedTrack);
                 if (track<8 && frontend.micTriggers(track)) shiftTempo=ShiftTempo::Mic;
             }
             return shiftTempo==ShiftTempo::Mic;
@@ -117,10 +117,10 @@ extern "C" u32 liminal_final_clear(void* q,u32 type,const u8* b,u32 n,u32 flags,
 
 #include "../liminal_triggers/music.hpp"
 bool micPrefFile(const char* path,field::Saved& p,bool write){
-    auto f=stock<void*(const char*,const char*)>(0x8fed0348)(path,write?"wb":"rb");
+    auto f=stock<void*(const char*,const char*)>(::opxy::platform::r31::fileOpen)(path,write?"wb":"rb");
     if(!f)return false;
-    const auto n=write?stock<U(const void*,U,U,void*)>(0x8fed0780)(&p,1,sizeof p,f):
-        stock<U(void*,U,U,void*)>(0x8fed05bc)(&p,1,sizeof p,f);
-    return stock<int(void*)>(0x8fed00ae)(f)==0 && n==sizeof p;
+    const auto n=write?stock<U(const void*,U,U,void*)>(::opxy::platform::r31::fileWrite)(&p,1,sizeof p,f):
+        stock<U(void*,U,U,void*)>(::opxy::platform::r31::fileRead)(&p,1,sizeof p,f);
+    return stock<int(void*)>(::opxy::platform::r31::fileClose)(f)==0 && n==sizeof p;
 }
 #include "../liminal_triggers/PrintBridge.inc"

@@ -61,7 +61,7 @@ aux_lfo::CaptureStamp capture_stamp() {
 } // namespace
 
 opxy::u32 aux_lfo_mic_input_lane() {
-    const opxy::u32 original = opxy::platform::stock<opxy::u32()>(0x8d4db364)();
+    const opxy::u32 original = opxy::platform::stock<opxy::u32()>(::opxy::platform::r31::micLane)();
     using_internal_lane = original == 0;
     return original;
 }
@@ -71,5 +71,5 @@ void aux_lfo_observe_mic(opxy::u32 source, const opxy::i32* pairs) {
     using_internal_lane = false;
     if (source == 14)
         liminal::input::observe(internal ? pairs : nullptr, capture_stamp);
-    opxy::platform::stock<void(opxy::u32, const opxy::i32*)>(0x8d51a3c8)(source, pairs);
+    opxy::platform::stock<void(opxy::u32, const opxy::i32*)>(::opxy::platform::r31::observeInput)(source, pairs);
 }

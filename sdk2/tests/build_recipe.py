@@ -1,100 +1,82 @@
-"""Exercise the public build recipe offline with a prepared SDK. No OS, USB or network."""
-import hashlib
-import json
+"""Public recipe, source integrity and failure cases. No OS, device or compiler download."""
 from pathlib import Path
-import subprocess
-import sys
 import tempfile
+import shutil
+import sys
+import subprocess as sp
 import unittest
-import zipfile
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+HERE = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(HERE))
 import build
 
 
-def sha(data):
-    return hashlib.sha256(data).hexdigest()
-
-
-class BuildRecipe(unittest.TestCase):
+class Builder(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.profile, cls.content = build.sources(SDK)
+        cls.temp = tempfile.TemporaryDirectory()
+        cls.root = Path(cls.temp.name).resolve()
+        cls.sdk, cls.machines, cls.content, cls.layout, cls.assets = build.unpack(cls.root)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.temp.cleanup()
 
     def test_command(self):
-        help_text = subprocess.check_output(
-            [sys.executable, '-B', SDK/'sdk.py', 'build', '--help'], cwd=SDK, text=True)
-        args = build.build_args(SDK, Path('stock'), self.content, Path('morph-dev'),
-                                SDK/'local/toolchain')
-        for key in (s for s in args if str(s).startswith('--')):
-            self.assertIn(key, help_text)
-        self.assertEqual(args[3], 'build')
-        self.assertEqual(args[args.index('--machine')+1], build.MACHINE)
-        self.assertEqual(args[args.index('--profiling')+1], 'off')
-        self.assertNotIn('--overwrite', args)
-        self.assertNotIn('device', args)
+        import verify_rc3
+        self.assertTrue(callable(verify_rc3.report))
+        cmd = build.build_args(self.sdk, self.machines, self.content, self.root/'tools',
+                               self.root/'stock.ldr', self.root/'rc3-dev')
+        self.assertEqual(cmd.count('--machine'), 5)
+        self.assertEqual(cmd[cmd.index('--memory')+1], 'full')
+        self.assertEqual(cmd[cmd.index('--profiling')+1], 'off')
+        self.assertNotIn('--overwrite', cmd)
+        self.assertEqual(cmd[cmd.index('--layout')+1], HERE/'layout.json')
+        help_text = sp.check_output(cmd[:4]+['--help'], cwd=self.sdk, text=True)
+        for flag in cmd[4:]:
+            if str(flag).startswith('--'):
+                self.assertIn(flag, help_text)
+        self.assertIn('content/op1_factory.json', self.assets)
+        self.assertIn('content/display/morphcapture.svg', self.assets)
+        self.assertEqual(self.layout['morphcapture'], {'engine':68, 'page':228})
 
-    def test_runtime(self):
-        with tempfile.TemporaryDirectory() as work:
-            archive = Path(work)/'tools.zip'
-            data = b'fixture'
-            with zipfile.ZipFile(archive, 'w') as z:
-                z.writestr('folder/lib/test.a', data)
-                z.writestr('unrelated', b'ignore')
-            record = {'folder': 'folder', 'sha256': build.digest(archive)}
-            self.assertEqual(build.unpack_runtime(archive, record, 'lib/test.a', sha(data)), data)
-            for meta, name, expected in [(record, 'missing', sha(data)),
-                                          (record, 'lib/test.a', sha(b'wrong')),
-                                          (dict(record, sha256=''), 'lib/test.a', sha(data))]:
-                with self.assertRaises(ValueError):
-                    build.unpack_runtime(archive, meta, name, expected)
+    def test_private_paths(self):
+        for path in (HERE/'candidate', self.root, self.root/'never-created'/'result'):
+            with self.assertRaises(ValueError):
+                build.destination(path)
+        repo = self.root/'checkout'
+        (repo/'.git').mkdir(parents=True)
+        with self.assertRaises(ValueError):
+            build.destination(repo/'result')
+        target = self.root/'new output'
+        self.assertEqual(build.destination(target),target)
+        self.assertFalse(target.exists())
 
-    def test_input_guards(self):
-        with tempfile.TemporaryDirectory() as work:
-            root = Path(work).resolve()
-            out = root/'morph-dev'
-            self.assertEqual(build.output_path(out, SDK), out)
-            for bad in (root/'wrong', SDK/'morph-dev', build.HERE/'morph-dev'):
-                with self.assertRaises(ValueError):
-                    build.output_path(bad, SDK)
-            fake = root/'wrong-input'
-            fake.write_text('fixture')
-            proc = subprocess.run([sys.executable, '-IB', build.HERE/'build.py', SDK,
-                                   '--stock-os', fake, '--out', out],
-                                  capture_output=True, text=True)
-            self.assertNotEqual(proc.returncode, 0)
-            self.assertIn('Expected the original', proc.stderr)
-            self.assertFalse(out.exists())
-            out.mkdir()
-            with self.assertRaises(ValueError):
-                build.output_path(out, SDK)
+    def test_wrong_input_before_compiler(self):
+        bad = self.root/'invalid.ldr'
+        bad.write_bytes(bytes(2373336))
+        output = self.root/'rejected'
+        result = sp.run([sys.executable,'-IB',HERE/'build.py','--stock-os',bad,'--out',output,
+                         '--compiler',self.root/'missing'], text=True, capture_output=True)
+        self.assertNotEqual(result.returncode,0)
+        self.assertIn('original OP-XY OS 1.2.1', result.stderr)
+        self.assertFalse(output.exists())
 
-    def test_result(self):
-        with tempfile.TemporaryDirectory() as work:
-            out = Path(work)
-            (out/'candidate').mkdir()
-            data = b'synthetic test data'
-            image = out/'candidate/os.ldr'
-            image.write_bytes(data)
-            manifest = dict(layout=json.loads(build.LAYOUT.read_text())['machines'],
-                            files={'candidate/os.ldr': sha(data)})
-            (out/'manifest.json').write_text(json.dumps(manifest))
-            report = dict(os_sha256=sha(data), fresh_source_rebuild_matches=True,
-                          original_entry_preserved=True, profiling=False)
-            result = out/'verification.json'
-            result.write_text(json.dumps(report))
-            with unittest.mock.patch('builtins.print'):
-                build.verify_result(out)
-            image.write_bytes(b'changed')
-            with self.assertRaises(ValueError):
-                build.verify_result(out)
-            image.write_bytes(data)
-            result.write_text(json.dumps(dict(report, fresh_source_rebuild_matches=False)))
-            with self.assertRaises(ValueError):
-                build.verify_result(out)
+    def test_damaged_source(self):
+        copy = self.root/'inputs'
+        shutil.copytree(HERE,copy)
+        build.verify_files(copy)
+        with (copy/'rc3-sources.zip').open('ab') as stream:
+            stream.write(b'changed')
+        with self.assertRaisesRegex(ValueError,'rc3-sources'):
+            build.verify_files(copy)
+
+    def test_wrong_image_and_content(self):
+        with self.assertRaisesRegex(ValueError,'content'):
+            build.validate({}, self.assets, 'linux-x86_64')
+        with self.assertRaisesRegex(ValueError,'differs'):
+            build.validate(dict(self.assets, **{'os.ldr':b'wrong'}),self.assets,'linux-x86_64')
 
 
 if __name__ == '__main__':
-    import unittest.mock
-    SDK = Path(sys.argv.pop(1)).resolve(strict=True)
     unittest.main()

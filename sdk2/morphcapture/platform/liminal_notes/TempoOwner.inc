@@ -14,11 +14,11 @@ void copy(void* d,const void* s,U n){__builtin_memcpy(d,s,n);}
 struct Editor {
     void sync_writes()const{barrier();}
     bool scene(Scene& s) const {
-        U p=word(0x840a0524);
-        if(!p || word(0x840a0528) || byte(0x860c072c) || byte(0x860c072d) ||
-           byte(kPlaying+2) || byte(kPlaying+3))return false;
+        U p=word(::opxy::platform::r31::projectPtr);
+        if(!p || word(::opxy::platform::r31::loading) || byte(::opxy::platform::r31::editBusyA) || byte(::opxy::platform::r31::editBusyB) ||
+           byte(::opxy::platform::r31::playing+2) || byte(::opxy::platform::r31::playing+3))return false;
         U id=byte(p+6);if(id>=100)return false;
-        s.project=p;s.generation=word(0x840a0538);s.id=id;
+        s.project=p;s.generation=word(::opxy::platform::r31::generation);s.id=id;
         copy(s.rows,at<const void>(p+0x98+33*id),33);copy(s.links,at<const void>(p+12),18);
         return true;
     }
@@ -27,28 +27,28 @@ struct Editor {
         if(t>=8 || !count || count>16 || slot>=count || (s.links[0]&(1u<<t)) ||
            liminal_panel_busy(at<void>(s.project),t))return false;
         U addr=base+slot*RecordBytes;
-        if(stock<U(U)>(0x8d586014)(t)!=addr || stock<U(U)>(0x8d586800)(t)!=byte(addr))return false;
-        U rate=stock<U(U)>(0x8d586b50)(t);
+        if(stock<U(U)>(::opxy::platform::r31::patternAddr)(t)!=addr || stock<U(U)>(::opxy::platform::r31::currentSlot)(t)!=byte(addr))return false;
+        U rate=stock<U(U)>(::opxy::platform::r31::rateIndex)(t);
         if(rate>=16 || rate!=byte(addr+8))return false;
-        v={at<Record>(base),at<U>(base+0x53f40),word(0x840a36e0+8*rate),word(0x840a36e4+8*rate)};
+        v={at<Record>(base),at<U>(base+0x53f40),word(::opxy::platform::r31::tickNumerator+8*rate),word(::opxy::platform::r31::tickDenominator+8*rate)};
         return true;
     }
-    bool pitch_identity(unsigned t,unsigned key)const{return stock<U(U,U)>(0x8d58c418)(t,key)==key;}
+    bool pitch_identity(unsigned t,unsigned key)const{return stock<U(U,U)>(::opxy::platform::r31::pitchKey)(t,key)==key;}
     bool other_ref(const Scene& s,unsigned t,unsigned slot) const {
         for(unsigned i=0;i<100;++i)if(i!=s.id && byte(s.project+0x98+33*i+t)==slot)return true;
         return s.links[0]&(1u<<t);
     }
     void publish(const unsigned char* rows,unsigned mask)const {
-        stock<void(U)>(0x8d591948)(0x860c6adc);
-        stock<void(const void*)>(0x8d585b90)(rows);
+        stock<void(U)>(::opxy::platform::r31::beginEdit)(::opxy::platform::r31::editor);
+        stock<void(const void*)>(::opxy::platform::r31::notifyPattern)(rows);
         for(unsigned t=0;t<8;++t)if(mask&(1u<<t)){
-            stock<void(U)>(0x8d587668)(t);stock<void(U,U)>(0x8d597730)(0x860c6adc,t);
+            stock<void(U)>(::opxy::platform::r31::refreshTrack)(t);stock<void(U,U)>(::opxy::platform::r31::commitEdit)(::opxy::platform::r31::editor,t);
         }
     }
 };
 using Queue=U(void*,U,const u8*,U,U,U,U);
 struct Audio {
-    void send(U type,const u8* b,U n){stock_whole<Queue,0x11a00ec0>()(at<void>(0x841460b4),type,b,n,0,255,255);}
+    void send(U type,const u8* b,U n){stock_whole<Queue,0x11a00ec0>()(at<void>(::opxy::platform::r31::audioQueue),type,b,n,0,255,255);}
     void on(unsigned t,Gate g){u8 b[8]={u8(t),g.key,0,0,0,0,g.manual,g.fifth};copy(b+2,&g.packed,4);send(0x98,b,8);}
     void off(unsigned t,unsigned key,u8 tag){u8 b[3]={u8(t),u8(key),tag};send(0x99,b,3);}
     void clear(unsigned t){u8 track=u8(t);send(0xa7,&track,1);}
@@ -68,11 +68,11 @@ const char* status;
 const char* prefpath(unsigned i){return i?"/fat32/print-player-b.cfg":"/fat32/print-player-a.cfg";}
 struct Pref {u8 sig[2],seq,setting,listen,check;};
 bool file(unsigned i,Pref& p,bool write){
-    auto f=stock<void*(const char*,const char*)>(0x8fed0348)(prefpath(i),write?"wb":"rb");
+    auto f=stock<void*(const char*,const char*)>(::opxy::platform::r31::fileOpen)(prefpath(i),write?"wb":"rb");
     if(!f)return false;
-    const auto n=write?stock<U(const void*,U,U,void*)>(0x8fed0780)(&p,1,sizeof p,f):
-        stock<U(void*,U,U,void*)>(0x8fed05bc)(&p,1,sizeof p,f);
-    return stock<int(void*)>(0x8fed00ae)(f)==0 && n==sizeof p;
+    const auto n=write?stock<U(const void*,U,U,void*)>(::opxy::platform::r31::fileWrite)(&p,1,sizeof p,f):
+        stock<U(void*,U,U,void*)>(::opxy::platform::r31::fileRead)(&p,1,sizeof p,f);
+    return stock<int(void*)>(::opxy::platform::r31::fileClose)(f)==0 && n==sizeof p;
 }
 bool pref_ok(const Pref& p){return p.sig[0]=='P' && p.sig[1]=='6' && p.setting<13 && p.listen<2 &&
     p.check==u8(0xae^p.seq^p.setting^p.listen);}
@@ -89,8 +89,8 @@ bool save(unsigned s,unsigned l){
     if(!file(!pref_slot,p,true)||!file(!pref_slot,read,false)||differs(&p,&read,sizeof p))return false;
     pref_slot=!pref_slot;seq=p.seq;setting=s;listen=l;history.init(setting,listen);return true;
 }
-bool playing(){return byte(kPlaying)||byte(kPlaying+1);}
-U micros(){uint64_t time=0;stock<void(uint64_t*)>(0x8d5be3a0)(&time);return U(time);}
+bool playing(){return byte(::opxy::platform::r31::playing)||byte(::opxy::platform::r31::playing+1);}
+U micros(){uint64_t time=0;stock<void(uint64_t*)>(::opxy::platform::r31::micros)(&time);return U(time);}
 // The stock getter initializes a controller when the five-entry stack is
 // empty. Drawing the preferences footer must only observe the current page.
 bool system_page(){
@@ -100,7 +100,7 @@ bool system_page(){
     const U obj=word(stack+4*(depth-1));
     if(!obj)return false;
     const U table=word(obj);
-    return table && word(table+0x18)==0x8c09cbf4;
+    return table && word(table+0x18)==::opxy::platform::r31::settingsPage;
 }
 unsigned tracks(){return mask(scope,origin,selected);}
 const Pass* panel_take(){
@@ -137,13 +137,13 @@ void stop_audition(bool restore){
 void close(){stop_audition(true);opened=settings=system_origin=false;history.pinned=-1;status=nullptr;}
 void sync(){
     if(!ready)return;
-    const U p=word(0x840a0524),g=word(0x840a0538);
-    if(p!=project || g!=generation || word(0x840a0528)){
+    const U p=word(::opxy::platform::r31::projectPtr),g=word(::opxy::platform::r31::generation);
+    if(p!=project || g!=generation || word(::opxy::platform::r31::loading)){
         if (final_notes) final_notes->disconnect();
         stop_audition(false);__builtin_memset(physical,0,sizeof physical);opened=settings=pending=false;
         writer.reset();history.init(setting,listen);project=p;generation=g;
     }
-    if(!p || word(0x840a0528))return;
+    if(!p || word(::opxy::platform::r31::loading))return;
 
 }
 void start_preview(){
@@ -151,7 +151,7 @@ void start_preview(){
     const auto* pass=panel_take();const unsigned m=tracks();
     if(!pass||!m){status="No pass or tracks";return;}
     for(unsigned t=0;t<8;++t)if((m&(1u<<t))&&pass->lanes[t].lost){status="Pass overflow";return;}
-    silence(m,false);preview.start(audio,m);const U now=word(kTicks96);
+    silence(m,false);preview.start(audio,m);const U now=word(::opxy::platform::r31::ticks96);
     elapsed=playing()?now%pass->length:0;preview_base=now-elapsed;
     remainder=0;last_us=micros();preview.update(audio,*pass,elapsed);
 }
@@ -173,12 +173,12 @@ void action(unsigned k){
     if(k==0){stop_audition(true);scope=(scope+1)%3;}
     if(k==1){
         stop_audition(true);
-        if(shift_held()){if(writer.undo(editor))close();else status="Undo unavailable";}
+        if(::opxy::platform::r31::shiftHeld()){if(writer.undo(editor))close();else status="Undo unavailable";}
         else {settings=true;status=nullptr;}
     }
     if(k==2)start_preview();
     if(k==3){stop_audition(true);status=writer.write(editor,panel_take(),tracks());if(!status){
-        close();stock<void(const char*,U,U,U)>(0x8d549168)("Patterns printed",1,0,0x3f000000);}}
+        close();stock<void(const char*,U,U,U)>(::opxy::platform::r31::notification)("Patterns printed",1,0,0x3f000000);}}
 }
 }
 extern "C" {
@@ -201,7 +201,7 @@ bool pp_key(const U* e,bool eligible){
             pp_update(); // Initialize and observe project changes before arming the hold.
             if(!opened)system_origin=system_page();
             tempo=pending=true;pressed=micros();copy(down,e,sizeof down);
-            if(!opened&&!system_origin){origin=byte(kSelectedTrack);if(origin>=8){tempo=pending=false;return false;}
+            if(!opened&&!system_origin){origin=byte(::opxy::platform::r31::selectedTrack);if(origin>=8){tempo=pending=false;return false;}
                 if(history.pin())writer.pin(editor);}
             return true;
         }
@@ -232,14 +232,14 @@ void pp_stopped(){if(ready){sync();stop_audition(false);}}
 void pp_update(){
     if(!ready){load_prefs();history.init(setting,listen);ready=true;}
     sync();U now=micros();hold(now);
-    if(opened && (system_origin ? !system_page() : (word(kScreen)!=0 || byte(kSelectedTrack)!=origin))){close();return;}
+    if(opened && (system_origin ? !system_page() : (word(::opxy::platform::r31::currentScreen)!=0 || byte(::opxy::platform::r31::selectedTrack)!=origin))){close();return;}
     if(!preview.playing)return;
     const Pass* pass=panel_take();
     if(!pass){stop_audition(true);return;}
-    if(playing())elapsed=word(kTicks96)-preview_base;
+    if(playing())elapsed=word(::opxy::platform::r31::ticks96)-preview_base;
     else{
         U delta=now-last_us,bpm=audio_bpm_x10();
-        if(!bpm)bpm=project_bpm_x10();
+        if(!bpm)bpm=::opxy::platform::r31::projectTempo();
         // 96 ticks per quarter, microseconds and tenths of BPM give /6250000.
         // At the maximum supported tempo one second fits in a 32-bit product.
         if(!bpm || delta>1000000){stop_audition(true);return;}

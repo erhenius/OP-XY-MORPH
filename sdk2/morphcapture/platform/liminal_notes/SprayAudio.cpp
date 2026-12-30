@@ -17,7 +17,7 @@ bool report(const u8* m) {
     if (m[2]!=reportType) return false;
     if (m[3]==13 && p[0]=='H' && p[1]=='K' && p[2]==1 && p[3]<8 && p[4]=='F'
         && p[9]<8 && p[10]>=1 && p[10]<=6 && read32(p+5)) {
-        if (!stock<u32()>(0x8d5c3eac)()) {
+        if (!stock<u32()>(::opxy::platform::r31::guiRole)()) {
             const u32 age=p[11]|(u32(p[12])<<8);
             watches.release({read32(p+5),p[3],p[9],p[10],sdk_voice_ticks()-age});
         }
@@ -40,7 +40,7 @@ u32 sdk_hprobe_dispatch(void* context,const u8* message) {
     receiving=hprobe::decode(message,message[2]==0x98 && message[3]==20 ? sdk_voice_ticks() : 0);
     // A decay-phase attack also supplies the release if an earlier notice was lost.
     if (receiving.owner && receiving.fade) watches.release(receiving);
-    const u32 result=stock<u32(void*,const u8*)>(0x8d5b1260)(context,message);
+    const u32 result=stock<u32(void*,const u8*)>(::opxy::platform::r31::dispatch)(context,message);
     receiving=previous;
     return result;
 }
@@ -61,7 +61,7 @@ u32 sdk_hprobe_render(void* voice,i32* output) {
     const bool fading=index<watches.size && watches.entries[index].active.fade;
     const hprobe::Block block=watches.begin(index,fading ? sdk_voice_ticks() : 0);
     const u32 result = sdk_idle_render ? sdk_idle_render(static_cast<u8*>(voice), output)
-                                      : stock<u32(void*,i32*)>(0x8d51bbaa)(voice,output);
+                                      : stock<u32(void*,i32*)>(::opxy::platform::r31::renderVoice)(voice,output);
     block.apply(output);
     if (result && block.tag.owner) watches.remove(watches.find(voice));
     return result;

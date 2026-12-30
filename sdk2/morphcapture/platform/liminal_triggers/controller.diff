@@ -1,6 +1,6 @@
 --- a/sdk/platform/opxy-1.2.1/track/TrackControl.cpp
 +++ b/sdk/platform/opxy-1.2.1/track/TrackControl.cpp
-@@ -390,7 +390,9 @@
+@@ -652,7 +652,9 @@
  /// @param values Native motion and detents.
  /// @param physical True on the sample-page path.
  /// @return Whether the controller claimed this movement.
@@ -10,7 +10,7 @@
      return panel.turn(track, index, values, physical, currentProvider());
  }
  
-@@ -414,7 +416,20 @@
+@@ -667,7 +669,20 @@
  /// @brief Revalidate the AUX assignment at frame time, even between GUI ticks.
  /// @param selected Source page, or zero when outside the compositor table.
  /// @param offer Frame-local response. A zero page leaves the stock traversal intact.
@@ -28,10 +28,10 @@
 +        return;
 +    }
 +    if (!activeScreen.machine) return;
-     if (word(kProjectLoading) || !word(0x840a0524) ||
+     if (word(kProjectLoading) || !word(OPXY_STOCK(840a0524)) ||
          owner(activeScreen.host) != activeScreen.machine || muted(activeScreen.host)) {
          bindScreen({});
-@@ -489,7 +504,7 @@
+@@ -742,7 +757,7 @@
  #endif
      if (activeScreen.hooks.selected) activeScreen.hooks.selected({}, false);
      activeScreen = next;
@@ -40,14 +40,14 @@
  }
  #endif
  
-@@ -579,11 +594,33 @@
+@@ -832,11 +847,33 @@
  /// @param track Zero-based stock track index.
  /// @param pitch Note or increment provided by the caller.
  /// @param velocity Note attack intensity.
 -void note_on(u32 track, u32 pitch, u32 velocity) {
 +void note_on(u32 track, u32 pitch, u32 velocity, u32 flags=0) {
-     const __UINT64_TYPE__ now = stock<__UINT64_TYPE__(u32)>(0x8d59357c)(kController);
-     stock<void(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, const void*)>(0x8d595738)(
+     const __UINT64_TYPE__ now = stock<__UINT64_TYPE__(u32)>(OPXY_STOCK(8d59357c))(kController);
+     stock<void(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, const void*)>(OPXY_STOCK(8d595738))(
          kController, track, pitch, 0xf0, 0, velocity, 0, kNoteSource, static_cast<u32>(now),
 -        static_cast<u32>(now >> 32), 0, nullptr);
 +        static_cast<u32>(now >> 32), flags, nullptr);
@@ -60,7 +60,7 @@
 +}
 +extern "C" int liminal_first_note(unsigned track) {
 +    if (track>=8 || word(kProjectLoading)) return -1;
-+    const i32 octave=stock<i32(u32)>(0x8d58f65c)(track);
++    const i32 octave=stock<i32(u32)>(OPXY_STOCK(8d58f65c))(track);
 +    return octave>=-4 && octave<=4 ? 53+12*int(octave) : -1;
 +}
 +extern "C" void liminal_instrument_note(unsigned track,unsigned pitch,unsigned velocity,unsigned flags) {
@@ -70,26 +70,29 @@
 +        note_on(track,pitch,velocity,flags);
 +        liminal_live_end(previous);
 +    } else {
-+        stock<void(u32, u32, u32, u32, u32, const void*)>(0x8d595420)(kController, track, pitch,
++        stock<void(u32, u32, u32, u32, u32, const void*)>(OPXY_STOCK(8d595420))(kController, track, pitch,
 +                                                                  kNoteSource, flags, nullptr);
 +    }
  }
  /// @brief Ends held note i; the last held note takes its place.
  /// @param i Zero-based iteration position.
-@@ -886,10 +923,12 @@
- }
- 
+@@ -1533,6 +1570,7 @@
+ /// @return Microseconds.
+ __attribute__((noinline)) static u32 elapsed_us(u32 cycles) { return cycles / kCyclesPerMicrosecond; }
  /// @brief Dispatch GUI-side work once per stock controller update.
 +extern "C" void liminal_front_tick();
- extern "C" void sdk_gui_tick() {
+ extern "C" __attribute__((optimize("Os"))) void sdk_gui_tick() {
      sdk_control_activity = receive_input_note;
-     stock<void()>(0x8d580074)();
-     ++gui_ticks;
+     stock<void()>(OPXY_STOCK(8d580074))();
+@@ -1540,6 +1578,7 @@
+ #ifdef OPXY_TAPE_HOST
+     sdkTapeLiftTick();
+ #endif
 +    liminal_front_tick();
      sdk_synth_pages();
-     if (!sdk_control_machine_count && !applied_count) return;
-     // The turn hooks (SynthControls.cpp) reach this service through a pointer,
-@@ -897,6 +936,7 @@
+     // The filter picker temporarily covers the instrument page. Keep the
+     // filter until the underlying page changes or its track loses ownership.
+@@ -1555,6 +1594,7 @@
      sdk_control_turn = sdk_control_turn_offer;
  #ifdef OPXY_INSTRUMENT_INPUT
      sdk_instrument_input = {panelKey, panelTurn};
@@ -97,3 +100,48 @@
  #endif
      // The aux service still keeps a held track's mark while a project loads.
      if (sdk_aux.tick) sdk_aux.tick();
+@@ -1981,3 +2021,44 @@
+ /// Machines that declare trackControl.pageKeys name this, so their files need a base that has the page keys.
+ extern "C" int sdk_control_page_keys() __asm__("sdk_control_page_keys");
+ extern "C" int sdk_control_page_keys() { return 1; }
++// Private R31 platform bindings. The SDK linker resolves each named reference once.
++namespace opxy::platform::r31 {
++bool shiftHeld() { return ::opxy::platform::shift_held(); }
++u32 projectTempo() { return ::opxy::platform::project_bpm_x10(); }
++OPXY_STOCK_AT(projectPtr, 840a0524);
++OPXY_STOCK_AT(loading, 840a0528);
++OPXY_STOCK_AT(generation, 840a0538);
++OPXY_STOCK_AT(tickNumerator, 840a36e0);
++OPXY_STOCK_AT(tickDenominator, 840a36e4);
++OPXY_STOCK_AT(audioQueue, 841460b4);
++OPXY_STOCK_AT(editBusyA, 860c072c);
++OPXY_STOCK_AT(editBusyB, 860c072d);
++OPXY_STOCK_AT(editor, 860c6adc);
++OPXY_STOCK_AT(noteActivity, 86bda258);
++OPXY_STOCK_AT(settingsPage, 8c09cbf4);
++OPXY_STOCK_AT(micLane, 8d4db364);
++OPXY_STOCK_AT(observeInput, 8d51a3c8);
++OPXY_STOCK_AT(renderVoice, 8d51bbaa);
++OPXY_STOCK_AT(drawLine, 8d51f97e);
++OPXY_STOCK_AT(notification, 8d549168);
++OPXY_STOCK_AT(notifyPattern, 8d585b90);
++OPXY_STOCK_AT(patternAddr, 8d586014);
++OPXY_STOCK_AT(currentSlot, 8d586800);
++OPXY_STOCK_AT(rateIndex, 8d586b50);
++OPXY_STOCK_AT(refreshTrack, 8d587668);
++OPXY_STOCK_AT(pitchKey, 8d58c418);
++OPXY_STOCK_AT(beginEdit, 8d591948);
++OPXY_STOCK_AT(commitEdit, 8d597730);
++OPXY_STOCK_AT(dispatch, 8d5b1260);
++OPXY_STOCK_AT(micros, 8d5be3a0);
++OPXY_STOCK_AT(guiRole, 8d5c3eac);
++OPXY_STOCK_AT(fileClose, 8fed00ae);
++OPXY_STOCK_AT(fileOpen, 8fed0348);
++OPXY_STOCK_AT(fileRead, 8fed05bc);
++OPXY_STOCK_AT(fileWrite, 8fed0780);
++OPXY_STOCK_AT(selectedTrack, 840a0534);
++OPXY_STOCK_AT(currentScreen, 8400b9d0);
++OPXY_STOCK_AT(playing, 860c9b39);
++OPXY_STOCK_AT(ticks96, 86bd0080);
++OPXY_STOCK_AT(playerOn, 8d586150);
++}
