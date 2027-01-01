@@ -1,4 +1,12 @@
-# Build Morph RC3 from source
+# Build Morph RC4b
+
+[Download RC4b](https://github.com/erhenius/OP-XY-Liminal-Operator/releases/download/rc4b/Liminal-Operator-RC4b.zip) · [Release notes](https://github.com/erhenius/OP-XY-Liminal-Operator/releases/tag/rc4b) · [Build guide](https://github.com/erhenius/OP-XY-Liminal-Operator/tree/rc4b#build-locally) · [Test record](https://github.com/erhenius/OP-XY-Liminal-Operator/blob/rc4b/VALIDATION.md)
+
+[Build the four tools or just Morph](../RC4b.md). RC4b uses the top-level `build.py` from **Liminal-Operator-RC4b.zip**. The commands below are for RC3 only.
+
+---
+
+## Archive · Build Morph RC3 from source
 
 [Controls and screens](QUICK_REFERENCE.md) · [Test results](VALIDATION.md) · [Back to Morph](../README.md)
 

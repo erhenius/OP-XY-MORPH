@@ -1,5 +1,9 @@
 # Validation and accepted state
 
+## RC4b · Open-XY 0.9.3
+
+The four-tool build passed hardware checks on XY2. Two Linux builds from the release launcher reproduced the accepted OS, SHA-256 `577ab104cb6ecda16323ffe43c814d95fc2e2a277764fd4c67c19ad82e6ca50e`. All 16 host profiles passed. [Evidence and scope](https://github.com/erhenius/OP-XY-Liminal-Operator/blob/rc4b/VALIDATION.md).
+
 ## Morph R31 · RC3 on Open-XY 0.9.2
 
 **Result** · The public Linux x86-64 recipe produced the same OS as the hardware-tested RC3 upgrade, byte for byte. The tested [builder commit](https://github.com/erhenius/OP-XY-MORPH/commit/4278319b049c2dfd67b08a3ad9ffa1823735834c) contains the same `sdk2/` tree as this release. The OS is 3,457,348 bytes. Its SHA-256 is `5bd39c34f134d9c12d3b1582cae594c0260bd0abc9760e22a2975dc94c3af8f6`.

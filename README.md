@@ -6,11 +6,15 @@
   <img width="480" src="docs/r31/sweep.gif" alt="Morph travels between the filled A circle and the outlined B circle">
 </div>
 
-**[Download the RC3 builder](https://github.com/erhenius/OP-XY-MORPH/releases/tag/r31-sdk2-rc3)** · [Build guide](docs/INSTALLATION.md) · [Test record](docs/VALIDATION.md)
+**RC4b · Open-XY 0.9.3 · SDK 2**
 
-**Morph R31 is one SDK 2 machine.** Select **Morph on AUX 4** once. It includes **Hocket, Print Player and Mic Triggers**. Each has its own controls. You can play Morph on its own and leave the other three idle.
+[Download RC4b](https://github.com/erhenius/OP-XY-Liminal-Operator/releases/download/rc4b/Liminal-Operator-RC4b.zip) · [Release notes](https://github.com/erhenius/OP-XY-Liminal-Operator/releases/tag/rc4b) · [Build guide](https://github.com/erhenius/OP-XY-Liminal-Operator/tree/rc4b#build-locally) · [Test record](https://github.com/erhenius/OP-XY-Liminal-Operator/blob/rc4b/VALIDATION.md)
 
-Build the [integrated controller](sdk2/morphcapture) from this repository. Leave the three standalone packages out of an R31 build. The four entries in the [platform extension list](sdk2/morphcapture/machine.json) provide internal services. The controller uses one AUX assignment and leaves the instrument player slots available.
+Select Morph on **AUX 4**. Tap the active instrument track on M1, M2 or M3 for the HUD. Hold the track key to use the stock menu.
+
+Morph is the AUX controller. Hocket, Print Player and Mic Triggers can each be selected independently. Only Morph needs AUX 4. The [Liminal Operator builder](https://github.com/erhenius/OP-XY-Liminal-Operator/tree/rc4b) includes the shared services once. Choose tools when building the OS. They require resident code and cannot be added by copying an `.xymod` file.
+
+[RC4b source map](RC4b.md) · [All four tools](https://github.com/erhenius/OP-XY-Liminal-Operator/blob/rc4b/TOOLS.md)
 
 | I want to… | Start here | Reference |
 | --- | --- | --- |
@@ -74,7 +78,7 @@ On **M1–M3**, turn to edit. Press **K2** to switch between A and B, **K3** to 
 
 A single note on T1 can play a bass, start an arpeggio on T2 and send a delayed answer to T3. Hocket sits **after** the selected player. With no player, it takes played or sequenced notes directly.
 
-**Open it** · Select an instrument. Tap that track key again to latch the HUD and press **M4**. AUX 4 M4 is still the stock LFO. Hocket keeps running when the HUD closes.
+**Open it** · On **M4**, tap the active instrument track to open Hocket. AUX 4 M4 is still the stock LFO. Hocket keeps running when the HUD closes.
 
 <img src="docs/r31/hocket.gif" width="480" alt="Hocket playhead, handoffs, interval editor and Spray">
 
@@ -118,7 +122,7 @@ Keep a phrase after it happens. Print Player captures the resulting notes across
 
 **After printing**, the copies bypass the generator and retain its settings. Printed notes skip repeat processing by Hocket. Live keys still work through Hocket. A print stores notes and timing. Use AUX M1 with Record + K4 to record a Morph sweep separately.
 
-Check that each selected track has a free pattern slot. RC3 rejects a print if a selected track has parked BAR notes. Deselect that track before printing. If a long or dense pass exceeds the format, shorten the capture window and play a fresh pass.
+Check that each selected track has a free pattern slot. RC4b rejects a print if a selected track has parked BAR notes. Deselect that track before printing. If a long or dense pass exceeds the format, shorten the capture window and play a fresh pass.
 
 [Print Player reference · pp. 24–31](docs/QUICK_REFERENCE.md#4-print-player) · [Integrated source](sdk2/morphcapture/platform/liminal_notes/pp_writer.hpp) · [Standalone development](https://github.com/erhenius/OP-XY-Print-Player)
 
@@ -158,15 +162,11 @@ Play an instrument with your voice or teach a sound to trigger a key. The intern
 
 ## Build Morph
 
-RC3 builds on Open-XY **0.9.2** with local platform extensions, full memory and loader interface **1.8**. Morph lives in the base with fm2op, macroosc, ringmod and timestretch. Other compatible machines load separately. The base provides BAR1 for [optional Bar Controls](https://github.com/erhenius/OP-XY-Bar-Controls/releases/tag/v0.2.0).
+Use the [RC4b builder](https://github.com/erhenius/OP-XY-Liminal-Operator/releases/tag/rc4b) and the top-level `build.py`. [Build Morph alone or with all four tools](RC4b.md). The [illustrated reference](docs/QUICK_REFERENCE.md) shows the original R31 screens. Use the RC4b instructions above for installation and direct M4 access.
 
-Extract **Morph-R31-RC3.zip**, open a terminal in the extracted folder and run the offline check with Python 3.12.
+## Earlier builds
 
-```sh
-python3.12 -IB sdk2/build.py --check
-```
-
-[Build locally with your own OP-XY OS 1.2.1](docs/INSTALLATION.md#build-a-local-reference-package). The builder verifies the output and stops before transfer. No previous RC2 installation or separate SDK checkout is required to build. Back up your OS, content, loader state and project companions before changing a device.
+[RC3 on 0.9.2](https://github.com/erhenius/OP-XY-MORPH/releases/tag/r31-sdk2-rc3) used one combined AUX controller. Its [source](sdk2/morphcapture) stays pinned for reproducible builds.
 
 - [RC3 release notes](docs/RC3.md) · [Original R31 source release](https://github.com/erhenius/OP-XY-MORPH/tree/r31-sdk2-docs1)
 - [Standalone SDK 2 prototype](integration/sdk-2/README.md) · [Original SDK 1.46 source](https://github.com/erhenius/OP-XY-MORPH/tree/40be0bbe67828bfdb0087dd11c42e683dbb0a6e3) · [Matching 1.46 guide](docs/legacy/Morph-Quick-Reference.pdf)
